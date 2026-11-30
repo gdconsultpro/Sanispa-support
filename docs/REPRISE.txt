@@ -4,7 +4,7 @@ Mise à jour : 30 novembre 2026
 Application : https://support.sani-spa.fr
 Dépôt : https://github.com/gdconsultpro/Sanispa-support
 
-Travail préparé le 30 novembre :
+Livré en production le 30 novembre (PR #23, révision fonctionnelle 7a93a44) :
 - Interfaces particulier, professionnel et administrateur distinctes.
 - Rôle lu côté serveur dans la base ; la session du navigateur ne choisit pas son rôle.
 - Nouveau parcours Installation & mise en service : projet, accès/manutention,
@@ -18,7 +18,7 @@ Validation locale : TypeScript, ESLint (deux avertissements img préexistants),
 compilation Next et tests de rôles, photos, vidéos, catégories et base de données.
 Les tests utilisent des données fictives et ne créent aucun dossier réel.
 
-L’audit graphique et la maquette client sont livrés séparément dans le chat :
+L’audit graphique et la maquette client sont versionnés dans docs/design/ :
 Home Connect / GARDENA / Automower / MyDyson. La refonte complète du client
 n’est pas incluse dans ce lot fonctionnel. Direction proposée : Mon spa,
 Mes demandes, Entretien, Compte ; une action principale par écran.
@@ -32,6 +32,14 @@ Règles de continuité entre ordinateurs :
 - Ne jamais stocker clés serveur, mots de passe, exports de chats ou données clients
   dans ce dépôt public. Les affectations nominatives des comptes restent en base.
 
-Avant publication : appliquer les trois migrations 20261130 (espaces, vidéos,
-catégories) puis déployer le code. L’ancien code tolère ces migrations additives.
-La publication et l’affectation des comptes sont vérifiées et consignées dans le chat.
+Publication effectuée : les trois migrations 20261130 (espaces, vidéos, catégories)
+sont appliquées. Vercel confirme production READY sur support.sani-spa.fr ;
+les affectations nominatives demandées ont été relues en base. 243 tests passent.
+Les connexions par mot de passe avec les trois comptes réels restent à essayer
+par leur propriétaire ; aucun mot de passe n’a été modifié.
+
+Prochaines étapes : examiner la maquette avant la refonte graphique complète ;
+finaliser le transfert de ce même chat vers le MacBook. Le dossier a été ajouté
+sur le MacBook, mais le même projet n’est pas encore visible dans Codex sur
+l’iMac et le MacBook n’est pas confirmé comme hôte connecté. Ne pas annoncer
+le contrôle du navigateur du MacBook avant un test réel après transfert.
