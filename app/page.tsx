@@ -2,55 +2,26 @@ import Link from "next/link";
 import { AuthArrival } from "@/components/AuthArrival";
 import { AppShell } from "@/components/AppShell";
 import { DeclarationEntry } from "@/components/DeclarationEntry";
-import { ButtonLink } from "@/components/Button";
-import { LagoonHero } from "@/components/LagoonHero";
-
 export default function HomePage() {
-  return (
-    <AppShell>
-      <AuthArrival />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
-        <div>
-          <LagoonHero description="Choisissez le symptôme, décrivez ce que vous observez et ajoutez quelques photos pour orienter le prédiagnostic.">
-            <DeclarationEntry home />
-            <ButtonLink href="/espace-client" variant="secondary">Mon espace spa</ButtonLink>
-          </LagoonHero>
-          <p className="mt-4 text-sm"><Link href="/diagnostic?new=1&problemType=demenagement" className="focus-ring font-bold underline">Je souhaite déménager mon spa →</Link></p>
-        </div>
-
-        <div className="rounded-xl border border-sanispa-line bg-white p-5 sm:p-6">
-          <div className="grid gap-4">
-            {[
-              {
-                title: "Choisissez votre problème",
-                text: "Des symptômes faciles à reconnaître, sans jargon.",
-              },
-              {
-                title: "Montrez ce que vous voyez",
-                text: "Quelques photos utiles, toujours sans démontage.",
-              },
-              {
-                title: "Envoyez votre demande",
-                text: "Vérifiez votre résumé : SANISPA pourra orienter la suite.",
-              },
-              {
-                title: "Votre dossier à portée de main",
-                text: "Retrouvez vos demandes, vos documents et vos spas dans votre espace.",
-              },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="border-b border-sanispa-line pb-4 last:border-0 last:pb-0"
-              >
-                <h2 className="sanispa-display-title text-xl text-sanispa-navy">{item.title}</h2>
-                <p className="mt-1 text-sm leading-6 text-sanispa-steel">
-                  {item.text}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
+  return <AppShell>
+    <AuthArrival />
+    <section className="night-welcome">
+      <h1>Votre spa,<br />simplement.</h1>
+      <p>Une aide pour vos pannes, votre installation et l’entretien de votre spa. Tout votre suivi au même endroit.</p>
+      <div className="night-welcome-grid">
+        <section className="night-spa-card">
+          <p className="night-eyebrow">Votre accompagnement spa</p>
+          <h2>De quoi avez-vous besoin ?</h2>
+          <p>Décrivez votre besoin, ajoutez vos photos et retrouvez la suite dans votre espace.</p>
+          <div className="night-main-actions"><DeclarationEntry home /></div>
+        </section>
+        <aside className="night-glass night-welcome-help">
+          <div><h2>Intervention SAV</h2><p>Décrivez ce que vous observez. Vos informations et photos aident à préparer la prise en charge.</p></div>
+          <div><h2>Installation &amp; mise en service</h2><p>Préparez les accès et la manutention avec des photos et, idéalement, une vidéo du trajet.</p></div>
+          <div><h2>Votre spa, à portée de main</h2><p>Retrouvez vos demandes, rendez-vous, documents et rappels.</p><Link className="night-text-action focus-ring" href="/espace-client">Ouvrir mon espace</Link></div>
+        </aside>
       </div>
-    </AppShell>
-  );
+      <Link href="/diagnostic?new=1&problemType=demenagement" className="night-text-action focus-ring mt-4">Je souhaite déménager mon spa</Link>
+    </section>
+  </AppShell>;
 }

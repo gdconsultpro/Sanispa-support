@@ -14,6 +14,7 @@ const variants = {
 export function Button({ className = "", variant = "primary", ...props }: ButtonProps) {
   return (
     <button
+      data-variant={variant}
       className={`inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold transition focus-ring disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
       {...props}
     />
@@ -32,6 +33,7 @@ export function ButtonLink({
   return (
     <Link
       href={href}
+      data-variant={variant}
       className={`inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold transition focus-ring ${variants[variant]}`}
     >
       {children}
