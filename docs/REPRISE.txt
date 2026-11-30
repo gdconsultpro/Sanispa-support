@@ -41,7 +41,7 @@ par leur propriétaire ; aucun mot de passe n’a été modifié.
 Maquettes du 30 novembre, après retour utilisateur :
 - La navigation de la première proposition convient ; son design clair est rejeté.
 - Quatre variantes noires : Noir mat, Verre fumé, Nuit immersive, Noir champagne.
-- Préférence exprimée : Nuit immersive et Verre fumé (également appelé vert fumé).
+- Choix final exprimé : Nuit immersive. Demande suivante : angles droits, sans cases arrondies.
 - À sa demande, ces deux variantes sont animées : décor lent, reflets, arrivée
   des cartes, réactions des boutons et indicateur de navigation. Commande de pause
   et respect de la préférence système de réduction des animations.
@@ -50,7 +50,27 @@ Maquettes du 30 novembre, après retour utilisateur :
 - Vérifiés dans le navigateur : quatre variantes, comparaison des mêmes écrans,
   agrandissement, formulaire de démonstration, animations actives et désactivation.
 
-Prochaines étapes : choisir ou combiner les deux pistes préférées avant la refonte ;
+Implémentation du choix Nuit immersive :
+- Thème noir transparent avec photo d’ambiance, décor animé, reflets et pause.
+- Panneaux, champs, boutons et navigation à angles droits, selon la correction utilisateur.
+- Accueil public et espace particulier ; espaces pro et admin conservent leur présentation.
+- Quatre rubriques : Mon spa, Mes demandes, Entretien, Compte. Les liens existants
+  vers spas, documents et coordonnées sont conservés. Les documents sont accessibles
+  depuis la fiche du spa. Déconnexion disponible dans Compte.
+- Le fond est une ambiance, pas une photo attestée du spa du client. Seules les
+  informations réellement enregistrées et les prochaines étapes réelles sont affichées.
+- Vérification connectée locale avec un compte et des données entièrement fictifs,
+  un serveur de données local en lecture seule ; aucun compte ou dossier réel créé.
+- Aucun changement de permissions, de données métier, de prix ou de paiement.
+
+Validation du thème : 15 tests ciblés passent (navigation, parcours client,
+confidentialité des sessions et séparation des comptes), ESLint sans erreur
+(deux avertissements img préexistants), compilation Next réussie.
+Vérification dans l’application connectée locale : quatre rubriques, documents
+via Mon spa, retour à l’accueil par l’en-tête, coordonnées, déconnexion,
+angles à 0 px, absence de débordement horizontal et pause du décor.
+
+Prochaine étape d’organisation :
 finaliser le transfert de ce même chat vers le MacBook. Attention : les captures
 et les outils ont finalement montré une section de classement portant le chemin
 Git, pas un projet local ; ce chat a encore projectId=null. Le précédent conseil

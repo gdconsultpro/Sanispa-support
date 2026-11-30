@@ -6,10 +6,13 @@ import {
   installationLabel,
 } from "@/lib/display-labels";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink } from "@/components/Button";
-import { LagoonHero } from "@/components/LagoonHero";
+import { ClientNightHome } from "@/components/ClientNightHome";
+import { ClientNavigation } from "@/components/ClientNavigation";
+import { readClientView, type ClientView as View } from "@/lib/client-navigation";
 import { Field, SelectField } from "@/components/Field";
 import { StepHeader } from "@/components/StepHeader";
 import { cancelDraft, clearDraft, authHeaders, readLocalProgress } from "@/lib/storage";
@@ -79,19 +82,15 @@ const profileFields = [
   { key: "postal_code", label: "Code postal", autoComplete: "postal-code" },
   { key: "city", label: "Ville", autoComplete: "address-level2" },
 ] as const;
-const views = [
-  ["accueil", "Accueil"], ["spas", "Mon spa"], ["demandes", "Mes demandes"],
-  ["entretien", "Mon entretien"], ["documents", "Mes documents"],
-] as const;
-type View = (typeof views)[number][0] | "coordonnees";
-
-function currentView(): View {
-  const requested = new URLSearchParams(window.location.search).get("view");
-  if (requested === "spas" || requested === "coordonnees" || requested === "demandes" || requested === "entretien" || requested === "documents") return requested;
-  return "accueil";
-}
+function currentView(): View { return readClientView(window.location.search); }
 
 export default function EspaceClientPage() {
+  return <Suspense fallback={<AppShell compact clientSpace><p role="status">Chargement de votre espace…</p></AppShell>}><EspaceClientContent /></Suspense>;
+}
+
+function EspaceClientContent() {
+  const query = useSearchParams().toString();
+  useEffect(() => { setView(readClientView(query)); }, [query]);
   const [drafts, setDrafts] = useState<DraftListItem[]>([]);
   const [draftsLoaded, setDraftsLoaded] = useState(false);
   const [draftMessage, setDraftMessage] = useState("");
@@ -412,34 +411,11 @@ export default function EspaceClientPage() {
     );
   }
   return (
-    <AppShell compact clientSpace clientHome={view === "accueil"}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
-        {view !== "accueil" ? <h1 className="sanispa-display-title text-3xl text-sanispa-navy sm:text-4xl">Mon espace spa</h1> : null}
-        <div className="flex flex-wrap items-center gap-x-3">
-          {view === "coordonnees" ? null : (
-            <button type="button" onClick={() => selectView("coordonnees")}
-              className="focus-ring min-h-11 rounded-md px-2 text-sm font-bold text-sanispa-blue underline">
-              Modifier mes coordonnées
-            </button>
-          )}
-          <button type="button" onClick={logout}
-            className="focus-ring min-h-11 rounded-md px-2 text-sm font-bold text-sanispa-steel underline">
-            Déconnexion
-          </button>
-        </div>
-      </div>
-
-      {view === "accueil" ? (
-        <div className="mb-4">
-          <LagoonHero firstName={profile.first_name} signedIn
-            casePreview={dossierToHighlight ? <ClientCaseCard dossier={dossierToHighlight} compact /> : undefined}>
-            <ButtonLink href={availableDrafts.length ? "/diagnostic?new=1" : "/diagnostic"}>
-              {availableDrafts.length ? "Nouvelle demande" : "Déclarer une panne"}
-            </ButtonLink>
-            <Link href="/installation" className="focus-ring rounded-xl border border-sanispa-line bg-white px-4 py-3 font-bold">Demander une installation</Link>
-          </LagoonHero>
-        </div>
-      ) : null}
+    <AppShell compact clientSpace clientHome={view === "accueil"} clientNavigation={<ClientNavigation view={view} onSelect={selectView} />}>
+      {view !== "accueil" ? <header className="night-section-heading"><h1>{({ spas: "Mon spa", documents: "Mes documents", demandes: "Mes demandes", entretien: "Entretien", coordonnees: "Mon compte" })[view]}</h1>{view === "spas" || view === "documents" ? <button type="button" className="night-text-action focus-ring" onClick={() => selectView("accueil")}>Revenir à mon spa</button> : null}</header> : null}
+      {view === "accueil" ? <ClientNightHome firstName={profile.first_name} spa={spas[0]} onInformation={() => selectView("spas")} hasDraft={Boolean(availableDrafts.length)}>
+        {dossierToHighlight ? <ClientCaseCard dossier={dossierToHighlight} compact /> : undefined}
+      </ClientNightHome> : null}
       <div role="status">{draftMessage ? <p className="mb-4 text-sm font-semibold">{draftMessage}</p> : null}</div>
       {view === "accueil" && availableDrafts[0] ? (
         <section className="mb-5" aria-label="Votre déclaration en cours">
@@ -448,14 +424,6 @@ export default function EspaceClientPage() {
           {availableDrafts.length > 1 ? <button type="button" onClick={() => selectView("demandes")} className="focus-ring mt-2 min-h-11 font-bold underline">Voir tous mes brouillons</button> : null}
         </section>
       ) : null}
-      <nav aria-label="Rubriques de mon espace spa" className="client-space-nav mb-5 flex gap-1.5 overflow-x-auto whitespace-nowrap rounded-xl p-1.5 sm:flex-wrap">
-        {views.map(([key, label]) => (
-          <button type="button" key={key} onClick={() => selectView(key)} aria-current={view === key ? "page" : undefined}
-            className="focus-ring min-h-11 shrink-0 rounded-lg px-3 py-2 text-sm font-bold sm:px-4">
-            {label}
-          </button>
-        ))}
-      </nav>
       {loadError ? (
         <p className="mb-4 rounded-xl bg-amber-50 p-4 text-sm" role="alert">
           {loadError}{" "}
@@ -550,6 +518,7 @@ export default function EspaceClientPage() {
         <section hidden={view !== "spas"} className="rounded-md border border-sanispa-line bg-white p-5 shadow-soft">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="sanispa-display-title text-2xl text-sanispa-navy">Mes spas</h2>
+            <button type="button" className="night-text-action focus-ring" onClick={() => selectView("documents")}>Notices, factures et documents</button>
             {spas.length ? <button type="button" aria-expanded={spaFormOpen} disabled={savingSpa}
               className="focus-ring min-h-11 text-sm font-semibold text-sanispa-blue underline"
               onClick={() => setSpaFormOpen(open => !open)}>
@@ -754,7 +723,7 @@ export default function EspaceClientPage() {
 
         {view === "coordonnees" ? (
           <section aria-labelledby="contact-title" className="min-w-0 rounded-2xl border border-sanispa-line bg-white p-4 sm:p-6">
-            <h2 id="contact-title" className="text-xl font-bold text-sanispa-navy">Mes coordonnées</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="contact-title" className="text-xl font-bold text-sanispa-navy">Mes coordonnées</h2><button type="button" onClick={logout} className="night-text-action focus-ring">Se déconnecter</button></div>
             <p className="mb-5 mt-2 text-sm text-sanispa-steel">Vos coordonnées seront reprises dans vos nouvelles déclarations.</p>
             {profileLoaded ? (
               <form onSubmit={saveProfile}>
