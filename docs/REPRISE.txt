@@ -78,3 +78,12 @@ validant la section était erroné. Procédure officielle vérifiée : + à côt
 Projets > Local > Suivant > nom et Dossiers sources > Créer le projet, puis
 rattacher le chat. Le MacBook n’est pas confirmé comme hôte connecté. Ne pas
 annoncer son contrôle avant un test réel après transfert.
+
+Retour sur l’animation Nuit immersive :
+- Le mouvement initial était actif mais trop discret : déplacement du décor renforcé,
+  reflets bleus plus perceptibles et passage lumineux sur la carte du spa.
+- La commande affiche Animation active / Animation en pause / Animations réduites.
+- Pause, arrêt en arrière-plan et préférence système de réduction restent respectés.
+- Validation : TypeScript, ESLint sans erreur (deux avertissements préexistants),
+  compilation Next réussie. Dans le navigateur : reflets en mouvement, arrêt des
+  trois effets en pause, reprise et absence de débordement sur affichage mobile.
