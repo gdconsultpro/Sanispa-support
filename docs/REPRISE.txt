@@ -87,3 +87,17 @@ Retour sur l’animation Nuit immersive :
 - Validation : TypeScript, ESLint sans erreur (deux avertissements préexistants),
   compilation Next réussie. Dans le navigateur : reflets en mouvement, arrêt des
   trois effets en pause, reprise et absence de débordement sur affichage mobile.
+
+Nouvelle référence d’interface : grandes cartes d’application d’équipement.
+- L’utilisateur confirme conserver noir transparent et angles droits.
+- Accueil public, Mon spa et Entretien : grandes lignes tactiles illustrées,
+  une seule colonne, toute la carte activable, information courte et lisible.
+- Illustrations originales de spa, filtre, relevés, notices et assistance.
+- Suppression du grand texte de présentation sur l’accueil, en-tête client
+  allégé et quatre rubriques fixes conservées. Les informations et échéances
+  d’entretien proviennent toujours des données réelles ; aucun pourcentage inventé.
+- Validation : TypeScript, ESLint sans erreur (deux avertissements préexistants),
+  10 tests ciblés et compilation Next réussis. Navigateur connecté avec données
+  fictives locales : quatre rubriques, accès aux équipements et documents,
+  déconnexion, pause/reprise, cartes de 166 px sur écran de 390 px, aucun
+  débordement horizontal à 320 et 390 px. Aucun compte réel modifié.
