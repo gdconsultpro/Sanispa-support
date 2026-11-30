@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button, ButtonLink } from "./Button";
+import { SpaActionCard } from "./SpaActionCard";
 import { draftStepLabel, type DraftListItem } from "@/lib/client-drafts";
 import { clientCaseProgress, type ClientCase } from "@/lib/client-case-progress";
 import { problemLabel } from "@/lib/display-labels";
@@ -12,7 +13,7 @@ export type CarePreview = {
   lastReading: { spa_id: string; measured_at: string; ph: number | null; tac: number | null; temperature: number | null } | null;
 };
 
-const card = "min-w-0 rounded-2xl border border-sanispa-line bg-white p-4 sm:p-5";
+const card = "spa-record-card min-w-0 rounded-2xl border border-sanispa-line bg-white p-4 sm:p-5";
 
 function formatDate(date: string) {
   return new Date(date).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" });
@@ -117,7 +118,7 @@ export function ClientCaseCard({ dossier, compact = false }: { dossier: ClientCa
   );
 }
 
-export function CarePreviewCards({ care, spas, compact = false }: { care: CarePreview | null; spas: SpaLabel[]; compact?: boolean }) {
+export function CarePreviewCards({ care, spas }: { care: CarePreview | null; spas: SpaLabel[]; compact?: boolean }) {
   const reminder = care?.nextReminder;
   const reading = care?.lastReading;
   const values = reading ? [
@@ -130,49 +131,13 @@ export function CarePreviewCards({ care, spas, compact = false }: { care: CarePr
   const readingSpa = spaLabel(reading?.spa_id, spas);
   const carnet = `/premium/carnet${reminder ? `?spa=${encodeURIComponent(reminder.spa_id)}` : ""}`;
   const releves = `/premium/releves${reading ? `?spa=${encodeURIComponent(reading.spa_id)}` : ""}`;
-  if (compact) return (
-    <div className="grid min-w-0 gap-2 min-[375px]:grid-cols-2 sm:gap-3">
-      {[
-        { label: "Carnet et rappels", description: reminder ? `${reminder.title} · ${reminderDate}` : "", href: carnet },
-        { label: "Relevés d’eau", description: values.join(" · "), href: releves },
-      ].map(({ label, description, href }) => (
-        <Link key={href} href={href} className="focus-ring flex min-h-12 min-w-0 items-start justify-between gap-2 rounded-lg border border-sanispa-line bg-white p-3 hover:border-sanispa-blue">
-          <span className="min-w-0 break-words text-sm leading-5">
-            <strong className="block">{label}</strong>
-            {description ? <span className="block text-xs text-sanispa-steel">{description}</span> : null}
-          </span>
-          <ArrowRight size={16} className="mt-0.5" aria-hidden="true" />
-        </Link>
-      ))}
-    </div>
-  );
-  return (
-    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-      <article className={card}>
-        <h3 className="font-bold">Prochain rappel</h3>
-        {reminder ? (
-          <>
-            <p className="mt-2 break-words font-semibold">{reminder.title}</p>
-            <p className="mt-1 break-words text-sm">{reminderDate}{reminderSpa ? ` · ${reminderSpa}` : ""}</p>
-            {Date.parse(reminder.due_at) < Date.now() ? <p className="mt-1 text-sm font-bold text-amber-800">À faire</p> : null}
-          </>
-        ) : <p className="mt-2 text-sm">{care ? "Aucun rappel prévu." : "Consultez les rappels de votre spa dans le carnet."}</p>}
-        <Link href={carnet} className="focus-ring mt-3 inline-flex min-h-11 items-center font-bold underline">
-          {reminder || !care ? "Ouvrir le carnet" : "Programmer un rappel"}
-        </Link>
-      </article>
-      <article className={card}>
-        <h3 className="font-bold">Dernier relevé d’eau</h3>
-        {reading ? (
-          <>
-            <p className="mt-2 break-words font-semibold">{values.join(" · ") || "Relevé enregistré"}</p>
-            <p className="mt-1 break-words text-sm">{formatDate(reading.measured_at)}{readingSpa ? ` · ${readingSpa}` : ""}</p>
-          </>
-        ) : <p className="mt-2 text-sm">{care ? "Aucune mesure enregistrée." : "Consultez les dernières mesures de votre spa."}</p>}
-        <Link href={releves} className="focus-ring mt-3 inline-flex min-h-11 items-center font-bold underline">
-          {reading || !care ? "Voir mes relevés" : "Ajouter un relevé"}
-        </Link>
-      </article>
-    </div>
-  );
+  return <div className="spa-action-list">
+    <SpaActionCard href={carnet} title="Carnet et rappels" illustration="filter"
+      detail={reminder ? reminderDate : undefined}
+      status={reminder ? (Date.parse(reminder.due_at) < Date.now() ? "À faire" : "Prévu") : undefined}
+      description={reminder ? [reminder.title, reminderSpa].filter(Boolean).join(" · ") : care ? "Aucun rappel prévu. Programmer mon entretien." : "Retrouver les entretiens et rappels de mon spa."} />
+    <SpaActionCard href={releves} title="Mes relevés d’eau" illustration="water"
+      detail={values.length ? values.join(" · ") : undefined}
+      description={reading ? [formatDate(reading.measured_at), readingSpa].filter(Boolean).join(" · ") : care ? "Aucune mesure enregistrée. Ajouter mon premier relevé." : "Consulter les dernières mesures de mon spa."} />
+  </div>;
 }

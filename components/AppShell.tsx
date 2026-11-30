@@ -51,12 +51,12 @@ export function AppShell({
           <nav aria-label={current?.label ?? "Choisir mon espace"} className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm font-bold sm:justify-end">
             {space === "admin" ? <Link href="/admin" className="focus-ring rounded-full border bg-white px-4 py-3">Administration</Link>
               : space === "partner" ? <><ProfessionalAccountLink clientSpace={false} />{identity?.space === "partner" ? <><Link href="/partenaire/planning" className="focus-ring rounded-full border bg-white px-4 py-3">Mon planning</Link><Link href="/partenaire/interventions" className="focus-ring rounded-full border bg-white px-4 py-3">Mes interventions</Link></> : null}</>
-              : <>{clientHome || declarationFlow || (immersive && (identity?.space === "customer" || path === "/")) ? null : <DeclarationEntry />}<ClientAccountLink clientSpace={clientSpace} />{!space && !declarationFlow && !immersive ? <ProfessionalAccountLink clientSpace={false} /> : null}</>}
+              : <>{clientHome || declarationFlow || (immersive && (identity?.space === "customer" || path === "/")) ? null : <DeclarationEntry />}{identity?.space === "customer" && !declarationFlow ? null : <ClientAccountLink clientSpace={clientSpace} />}{!space && !declarationFlow && !immersive ? <ProfessionalAccountLink clientSpace={false} /> : null}</>}
             {immersive ? <ImmersiveMotionControl {...motion} /> : null}
             {identity && !immersive ? <AccountSignOut destination={accountSpaces[identity.space].login} /> : null}
           </nav>
         </div>
-        {current ? <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 pb-3 text-sm text-[#e2eef5] sm:px-6"><span className="font-bold">{current.label}</span>{identity ? <span className="break-all">{identity.email}</span> : null}</div> : null}
+        {current && !immersive ? <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 pb-3 text-sm text-[#e2eef5] sm:px-6"><span className="font-bold">{current.label}</span>{identity ? <span className="break-all">{identity.email}</span> : null}</div> : null}
       </header>
       <div
         className={`app-content mx-auto w-full min-w-0 max-w-7xl px-4 sm:px-6 ${compact ? "py-6" : "py-8 sm:py-12"}`}
@@ -64,7 +64,7 @@ export function AppShell({
         {children}
       </div>
       {showClientNavigation ? clientNavigation ?? <ClientNavigation /> : null}
-      <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 border-t border-sanispa-line px-4 py-7 text-sm text-sanispa-steel"><span>SANISPA Support · {current?.label ?? "Votre spa, bien accompagné"}</span><div className="flex flex-wrap gap-5">{space === "admin" ? null : space === "partner" ? <Link href="/partenaire/inscription" className="focus-ring rounded underline">Mon inscription professionnelle</Link> : space === "customer" ? <Link href={identity?.space === "customer" ? "/espace-client?view=coordonnees" : "/connexion?next=compte"} className="focus-ring rounded underline">Mon compte particulier</Link> : <><Link href="/connexion" className="focus-ring rounded underline">Particuliers</Link><Link href="/partenaire/connexion" className="focus-ring rounded underline">Professionnels</Link></>}</div></footer>
+      {!showClientNavigation ? <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 border-t border-sanispa-line px-4 py-7 text-sm text-sanispa-steel"><span>SANISPA Support · {current?.label ?? "Votre spa, bien accompagné"}</span><div className="flex flex-wrap gap-5">{space === "admin" ? null : space === "partner" ? <Link href="/partenaire/inscription" className="focus-ring rounded underline">Mon inscription professionnelle</Link> : space === "customer" ? <Link href={identity?.space === "customer" ? "/espace-client?view=coordonnees" : "/connexion?next=compte"} className="focus-ring rounded underline">Mon compte particulier</Link> : <><Link href="/connexion" className="focus-ring rounded underline">Particuliers</Link><Link href="/partenaire/connexion" className="focus-ring rounded underline">Professionnels</Link></>}</div></footer> : null}
     </main>
   );
 }

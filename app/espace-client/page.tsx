@@ -11,6 +11,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink } from "@/components/Button";
 import { ClientNightHome } from "@/components/ClientNightHome";
+import { SpaActionCard } from "@/components/SpaActionCard";
 import { ClientNavigation } from "@/components/ClientNavigation";
 import { readClientView, type ClientView as View } from "@/lib/client-navigation";
 import { Field, SelectField } from "@/components/Field";
@@ -439,14 +440,9 @@ function EspaceClientContent() {
               <h2 className="mb-2 text-xl font-bold">Mon entretien</h2>
               <CarePreviewCards care={care} spas={spas} compact />
             </section>
-            <section className="min-w-0 rounded-2xl border border-sanispa-line bg-white p-4 sm:p-5">
-              <h2 className="text-xl font-bold">Mes documents</h2>
-              <p className="mt-2 break-words text-sm">
-                {pendingInvoice ? `Facture d’intervention attendue pour le dossier n°${pendingInvoice.public_reference || "en cours"}.`
-                  : latestDocument ? `Dernier document reçu · ${latestDocument.name}` : "Retrouvez les résumés, rapports et factures disponibles."}
-              </p>
-              <button type="button" className="focus-ring mt-2 min-h-11 font-bold underline" onClick={() => selectView("documents")}>Ouvrir mes documents</button>
-            </section>
+            <SpaActionCard title="Mes documents" illustration="documents" onClick={() => selectView("documents")}
+              description={pendingInvoice ? `Facture attendue · dossier n°${pendingInvoice.public_reference || "en cours"}.`
+                : latestDocument ? `Dernier document · ${latestDocument.name}` : "Résumés, rapports d’intervention et factures."} />
           </>
         ) : null}
 
@@ -456,14 +452,14 @@ function EspaceClientContent() {
               <section>
                 <h2 className="mb-2 text-xl font-bold">Mes brouillons</h2>
                 <p className="mb-3 text-sm text-sanispa-steel">Les brouillons n’ont pas encore été envoyés à SANISPA.</p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-4">
                   {availableDrafts.map(draft => <DraftCard key={draft.id} draft={draft} spas={spas} onCancel={() => cancelClientDraft(draft)} />)}
                 </div>
               </section>
             ) : null}
             <section>
               <h2 className="mb-3 text-xl font-bold">Mes demandes envoyées</h2>
-              {diagnostics.length ? <div className="grid gap-3 md:grid-cols-2">
+              {diagnostics.length ? <div className="grid gap-4">
                 {diagnostics.map(dossier => <ClientCaseCard key={dossier.id} dossier={dossier} />)}
               </div> : <p className="text-sm text-sanispa-steel">{loadError ? "Le suivi pourra être affiché après actualisation." : "Aucune demande envoyée pour le moment."}</p>}
               <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -476,21 +472,12 @@ function EspaceClientContent() {
 
         {view === "entretien" ? (
           <section>
-            <h2 className="mb-3 text-xl font-bold">Mon entretien</h2>
             <CarePreviewCards care={care} spas={spas} />
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {[
-                ["Mon assistant spa", "Pour l’eau, l’entretien ou une panne.", "/premium/assistant"],
-                ["Notices en français", "Retrouvez votre clavier à l’aide des photos.", "/premium/notices"],
-                ["Forum des particuliers", "Échangez avec d’autres propriétaires.", "/premium/forum"],
-              ].map(([title, description, href]) => (
-                <Link href={href} key={href} className="focus-ring rounded-2xl border border-sanispa-line bg-white p-4">
-                  <h3 className="font-bold">{title} →</h3><p className="mt-1 text-sm">{description}</p>
-                </Link>
-              ))}
-              <button type="button" onClick={() => selectView("spas")} className="focus-ring rounded-2xl border border-sanispa-line bg-white p-4 text-left">
-                <span className="font-bold">Mes spas →</span>
-              </button>
+            <div className="spa-action-list mt-4">
+              <SpaActionCard href="/premium/assistant" title="Mon assistant spa" description="Pour l’eau, l’entretien ou une panne." illustration="assistant" />
+              <SpaActionCard href="/premium/notices" title="Notices en français" description="Retrouver mon clavier à l’aide des photos." illustration="documents" />
+              <SpaActionCard href="/premium/forum" title="Forum des particuliers" description="Échanger avec d’autres propriétaires." illustration="community" />
+              <SpaActionCard onClick={() => selectView("spas")} title="Mes spas" description="Consulter et compléter mes équipements." illustration="spa" />
             </div>
           </section>
         ) : null}
