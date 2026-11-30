@@ -38,8 +38,23 @@ les affectations nominatives demandées ont été relues en base. 243 tests pass
 Les connexions par mot de passe avec les trois comptes réels restent à essayer
 par leur propriétaire ; aucun mot de passe n’a été modifié.
 
-Prochaines étapes : examiner la maquette avant la refonte graphique complète ;
-finaliser le transfert de ce même chat vers le MacBook. Le dossier a été ajouté
-sur le MacBook, mais le même projet n’est pas encore visible dans Codex sur
-l’iMac et le MacBook n’est pas confirmé comme hôte connecté. Ne pas annoncer
-le contrôle du navigateur du MacBook avant un test réel après transfert.
+Maquettes du 30 novembre, après retour utilisateur :
+- La navigation de la première proposition convient ; son design clair est rejeté.
+- Quatre variantes noires : Noir mat, Verre fumé, Nuit immersive, Noir champagne.
+- Préférence exprimée : Nuit immersive et Verre fumé (également appelé vert fumé).
+- À sa demande, ces deux variantes sont animées : décor lent, reflets, arrivée
+  des cartes, réactions des boutons et indicateur de navigation. Commande de pause
+  et respect de la préférence système de réduction des animations.
+- Comparaison interactive : docs/design/propositions-noir/index.html.
+- Données fictives ; aucun changement du design en production.
+- Vérifiés dans le navigateur : quatre variantes, comparaison des mêmes écrans,
+  agrandissement, formulaire de démonstration, animations actives et désactivation.
+
+Prochaines étapes : choisir ou combiner les deux pistes préférées avant la refonte ;
+finaliser le transfert de ce même chat vers le MacBook. Attention : les captures
+et les outils ont finalement montré une section de classement portant le chemin
+Git, pas un projet local ; ce chat a encore projectId=null. Le précédent conseil
+validant la section était erroné. Procédure officielle vérifiée : + à côté de
+Projets > Local > Suivant > nom et Dossiers sources > Créer le projet, puis
+rattacher le chat. Le MacBook n’est pas confirmé comme hôte connecté. Ne pas
+annoncer son contrôle avant un test réel après transfert.
