@@ -13,6 +13,8 @@ import { partnerPasswordPath } from "@/lib/partner-navigation";
 import { partnerAppointmentLabel, partnerHasUpcomingAppointment, partnerJobState, partnerWorkLabels, type PartnerIntervention } from "@/lib/partner-work";
 import { problemLabel } from "@/lib/display-labels";
 import type { PartnerLeadPreview } from "@/lib/partner-leads";
+import { ServiceCategories, useServiceCategory } from "@/components/ServiceCategories";
+import { serviceCategory } from "@/lib/service-category";
 
 type Dashboard = {
   company: string;
@@ -23,6 +25,7 @@ type Dashboard = {
 };
 
 export default function PartnerHomePage() {
+  const category = useServiceCategory();
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -69,15 +72,17 @@ export default function PartnerHomePage() {
   }, [attempt]);
 
   const now = Date.now();
-  const contacts = dashboard?.jobs.filter(job => partnerJobState(job, now) === "contact") ?? [];
-  const upcoming = (dashboard?.jobs ?? [])
+  const contacts = dashboard?.jobs.filter(job => serviceCategory(job.problem_type) === category).filter(job => partnerJobState(job, now) === "contact") ?? [];
+  const upcoming = (dashboard?.jobs ?? []).filter(job => serviceCategory(job.problem_type) === category)
     .filter(job => partnerHasUpcomingAppointment(job, now))
     .sort((a, b) => Date.parse(a.partner_appointments!.starts_at) - Date.parse(b.partner_appointments!.starts_at));
-  const actions = dashboard?.jobs.filter(job => ["report", "invoice"].includes(partnerJobState(job, now))) ?? [];
-  const waiting = dashboard?.jobs.filter(job => ["review", "quote"].includes(partnerJobState(job, now))) ?? [];
+  const actions = dashboard?.jobs.filter(job => serviceCategory(job.problem_type) === category).filter(job => ["report", "invoice"].includes(partnerJobState(job, now))) ?? [];
+  const waiting = dashboard?.jobs.filter(job => serviceCategory(job.problem_type) === category).filter(job => ["review", "quote"].includes(partnerJobState(job, now))) ?? [];
 
+  const offers = dashboard?.offers.filter(offer => serviceCategory(offer.problemTypeKey) === category) ?? [];
   return (
     <AppShell compact>
+      <ServiceCategories />
       <PartnerNavigation current="Accueil" />
       <StepHeader eyebrow={dashboard?.company ?? "Espace partenaire"} title={dashboard?.pending ? "Votre inscription" : "Aujourd’hui"}
         description={dashboard?.pending ? "Suivez l’activation de votre accès partenaire." : "Vos demandes et vos interventions à suivre."} />
@@ -108,9 +113,9 @@ export default function PartnerHomePage() {
           <ButtonLink href="/partenaire/abonnement#charte">Lire la charte</ButtonLink>
         </section> : null}
         <section className="rounded-2xl border border-sanispa-line bg-white p-5">
-          <h2 className="text-xl font-bold">Demandes proposées <span className="text-sanispa-blue">({dashboard.offers.length})</span></h2>
-          {dashboard.offers.length ? <ul className="mt-2 divide-y divide-sanispa-line">
-            {dashboard.offers.slice(0, 3).map(offer => <li key={offer.id}>
+          <h2 className="text-xl font-bold">Demandes proposées <span className="text-sanispa-blue">({offers.length})</span></h2>
+          {offers.length ? <ul className="mt-2 divide-y divide-sanispa-line">
+            {offers.slice(0, 3).map(offer => <li key={offer.id}>
               <Link className="focus-ring flex min-h-12 flex-wrap items-center justify-between gap-2 py-3 font-bold underline" href={"/partenaire/leads/" + offer.id}>
                 <span>{offer.problemType}{offer.city ? " · " + offer.city : ""}</span><span className="text-sm">Voir la demande →</span>
               </Link>

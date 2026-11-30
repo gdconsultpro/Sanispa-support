@@ -26,9 +26,9 @@ export default function QuestionnairePage() {
   useEffect(() => {
     const stored = readDraft();
     setDraft(stored);
-    if (!stored.problemType || stored.problemType === "demenagement") router.replace("/diagnostic");
+    if (!stored.problemType || ["demenagement", "installation"].includes(stored.problemType)) router.replace("/diagnostic");
   }, [router]);
-  const problem = draft.problemType === "demenagement" ? "" : draft.problemType;
+  const problem = draft.problemType === "demenagement" || draft.problemType === "installation" ? "" : draft.problemType;
   const questions = problem ? preDiagnosticQuestions[problem] : [];
   const additional = problem ? finalPreDiagnosticQuestion(problem) : null;
   const problemLabel =

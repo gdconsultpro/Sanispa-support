@@ -26,7 +26,7 @@ test("the dossier owner can read the signed report and submitted declaration", a
     const table = url.pathname.split("/").at(-1);
     const param = (key: string) => url.searchParams.get(key);
     if (url.pathname === "/auth/v1/user") return Response.json({ id: requestUser, email: "client@example.invalid", email_confirmed_at: time });
-    if (table === "private_session_status") return Response.json({ active: true });
+    if (table === "private_session_status") return Response.json({ account_space: "customer", active: true });
     if (table === "diagnostics") {
       assert.equal(param("user_id"), "eq." + requestUser);
       assert.equal(param("id"), "eq." + dossier);

@@ -92,7 +92,7 @@ export function workspaceWorkItems(data: PartnerWorkspaceData, now: number): Pla
   const own = [...data.visits, ...(data.pendingVisits ?? [])].map(visit => {
     const workStatus = privateWorkStatus(visit, now);
     return {
-      id: "private:" + visit.id, title: `${visit.title} · ${visit.client.name}`,
+      id: "private:" + visit.id, problemType: visit.service_category, title: `${visit.title} · ${visit.client.name}`,
       startsAt: visit.starts_at, endsAt: visit.ends_at ?? undefined, activityAt: visit.starts_at,
       technicianId: visit.technician_id, address: partnerClientAddress(visit.client), description: visit.description, workStatus,
       unplanReason: visit.starts_at ? undefined : appointmentUnplanLabel(visit.unplanned_appointments?.at(-1)),

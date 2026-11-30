@@ -15,6 +15,7 @@ const previews: Record<ProblemType, { detail: string; position: string }> = {
   "bruit-anormal": { detail: "Vous entendez un bruit nouveau ou inhabituel.", position: "50% 66.667%" },
   autre: { detail: "Éclairage, soufflerie, accessoires ou symptôme difficile à identifier.", position: "100% 66.667%" },
   demenagement: { detail: "Transport du spa et accès aux deux adresses.", position: "0 100%" },
+  installation: { detail: "Préparer les accès, la manutention et la mise en service.", position: "0 100%" },
 };
 
 export function ProblemPicker({
@@ -34,7 +35,7 @@ export function ProblemPicker({
         Choisissez le symptôme principal. Décrivez simplement ce que vous observez.
       </p>
       <div className="problem-options">
-        {problemTypes.map(problem => {
+        {problemTypes.filter(problem => problem.value !== "installation").map(problem => {
           const label = id + "-" + problem.value;
           const preview = previews[problem.value];
           return (

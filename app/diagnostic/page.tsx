@@ -128,11 +128,13 @@ function DiagnosticContent() {
     return () => { active = false; };
   }, [searchParams, reset]);
   const moving = draft.problemType === "demenagement";
-  const publicBreakdown = !moving && !accountEmail;
-  const showContact = moving;
+  const installation = draft.problemType === "installation";
+  const feasibility = moving || installation;
+  const publicBreakdown = !feasibility && !accountEmail;
+  const showContact = feasibility;
   const selectedSpa = spas.find(spa => spa.id === draft.spaId);
   const manualSpa = otherSpa || (!selectedSpa && hasSpaDetails(draft));
-  const showSpaFields = moving || !accountEmail || !spas.length || manualSpa;
+  const showSpaFields = feasibility || !accountEmail || !spas.length || manualSpa;
   const showInstallation = showSpaFields || !savedInstallation(selectedSpa);
   function update<K extends keyof DiagnosticDraft>(
     key: K,
@@ -173,20 +175,21 @@ function DiagnosticContent() {
     }
     setBusy(true);
     try {
-      if (moving) validateAnswers(draft, false);
+      if (feasibility) validateAnswers(draft, false);
       const { data } = await getSupabaseBrowser().auth.getSession();
       if (accountEmail && !data.session?.user.email_confirmed_at)
         throw new Error("Reconnectez-vous pour poursuivre votre déclaration.");
       const next = {
         ...draft,
+        ...(installation ? { choice: "intervention" as const, paymentPlan: "" as const } : {}),
         ...(moving ? { address: String(draft.answers.moving_departure || ""), choice: "devis" as const, paymentPlan: "" as const } : {}),
         draftId: draft.draftId || crypto.randomUUID(),
         email: data.session?.user.email_confirmed_at ? data.session.user.email || draft.email : draft.email,
       };
-      const destination = moving ? "/upload" : "/questionnaire";
+      const destination = feasibility ? "/upload" : "/questionnaire";
       if (!data.session?.user.email_confirmed_at) {
         writeDraft(next, destination);
-        router.push(moving ? "/acces?next=diagnostic" : destination);
+        router.push(feasibility ? "/acces?next=diagnostic" : destination);
         return;
       }
       await saveDraft(next, destination);
@@ -229,9 +232,9 @@ function DiagnosticContent() {
       <div className="mx-auto max-w-5xl">
         <StepHeader
           eyebrow="Étape 1"
-          labels={moving ? ["Le transport", "Photos et vidéos", "La validation"] : undefined}
-          title={moving ? "Préparer le déménagement de mon spa" : "Déclarer une panne"}
-          description={moving ? "Décrivez le spa, le trajet et les accès aux deux adresses. Vos photos et vidéos permettront à SANISPA d’étudier la faisabilité et de préparer un devis. Aucune réservation ni facturation à cette étape." : accountEmail ? "Vous pourrez vérifier vos coordonnées avant l’envoi." : "Vous pourrez décrire la panne avant de créer votre compte."}
+          labels={installation ? ["Le projet", "Photos et vidéos", "La validation"] : moving ? ["Le transport", "Photos et vidéos", "La validation"] : undefined}
+          title={installation ? "Préparer l’installation de mon spa" : moving ? "Préparer le déménagement de mon spa" : "Déclarer une panne"}
+          description={installation ? "Décrivez votre spa, son emplacement et le passage depuis le portail. Joignez des photos et, idéalement, une vidéo du trajet pour préparer la manutention et la mise en service." : moving ? "Décrivez le spa, le trajet et les accès aux deux adresses. Vos photos et vidéos permettront à SANISPA d’étudier la faisabilité et de préparer un devis. Aucune réservation ni facturation à cette étape." : accountEmail ? "Vous pourrez vérifier vos coordonnées avant l’envoi." : "Vous pourrez décrire la panne avant de créer votre compte."}
         />
         <DraftSave draft={draft} step="/diagnostic" sync={Boolean(accountEmail && draft.email === accountEmail)} />
         <BackLink href="/espace-client" label="Retour à mon espace client" />
@@ -240,7 +243,7 @@ function DiagnosticContent() {
           onSubmit={submit}
           className="space-y-6 rounded-xl border border-sanispa-line bg-white px-4 py-5 sm:px-8 sm:py-8"
         >
-          {moving ? <p className="rounded-xl bg-sanispa-ice p-4 font-bold">Déménagement de spa · Étude de faisabilité et devis</p> : <ProblemPicker
+          {installation ? <p className="rounded-xl bg-sanispa-ice p-4 font-bold">Installation & mise en service · Préparation de l’intervention</p> : moving ? <p className="rounded-xl bg-sanispa-ice p-4 font-bold">Déménagement de spa · Étude de faisabilité et devis</p> : <ProblemPicker
             value={draft.problemType}
             onChange={(value) => update("problemType", value)}
           />}
@@ -268,7 +271,7 @@ function DiagnosticContent() {
           {showSpaFields || selectedSpa ? (
             <div className="space-y-4">
               {showInstallation ? installationField : null}
-              {accountEmail && !moving ? (
+              {accountEmail && !feasibility ? (
                 <details key={draft.spaId || "autre"} className="rounded-xl border border-sanispa-line p-4">
                   <summary className="cursor-pointer font-bold">{selectedSpa ? "Modifier les infos du spa pour cette demande" : "Ajouter la marque, le modèle ou l’année"}</summary>
                   <div className="mt-4 space-y-4">
@@ -282,17 +285,18 @@ function DiagnosticContent() {
 
           </> : null}
 
+          {installation ? <div className="space-y-5 border-t border-sanispa-line pt-6">{questionSets.installation.map(q => <div key={q.id} className="space-y-3">{q.section ? <h2 className="text-xl font-bold">{q.section}</h2> : null}<DiagnosticQuestion question={q} value={draft.answers[q.id]} onChange={value => { setError(""); setDraft(current => updateDiagnosticAnswer(current, q.id, value)); }} /></div>)}</div> : null}
           {moving ? <div className="space-y-5 border-t border-sanispa-line pt-6">{questionSets.demenagement.filter(q => isQuestionVisible(q, draft.answers, questionSets.demenagement)).map(q => <div key={q.id} className="space-y-3">{q.section ? <h2 className="text-xl font-bold">{q.section}</h2> : null}<DiagnosticQuestion question={q} value={draft.answers[q.id]} onChange={value => { setError(""); setDraft(current => ({ ...updateDiagnosticAnswer(current, q.id, value), ...(q.id === "moving_departure" ? { address: String(value) } : {}) })); }} /></div>)}<p className="rounded-xl bg-sanispa-ice p-4 text-sm leading-6">Ne déplacez pas le spa pour répondre. Le poids, les dimensions et les moyens de levage seront confirmés par le professionnel avant le transport.</p></div> : null}
           {error ? (
             <p role="alert" className="rounded-md bg-red-50 p-3 text-sm font-semibold text-red-700">
               {error}
             </p>
           ) : null}
-          {!accountEmail && moving ? <p className="text-sm text-sanispa-steel">
+          {!accountEmail && feasibility ? <p className="text-sm text-sanispa-steel">
             Vous pourrez créer votre compte avec un mot de passe. L’e-mail de confirmation vous ramènera à votre demande.
           </p> : null}
           <Button type="submit" disabled={busy} className="diagnostic-submit w-full sm:w-auto">
-            {busy ? "Préparation de votre parcours…" : moving ? "Ajouter mon dossier photo ou vidéo" : "Continuer ma déclaration"}
+            {busy ? "Préparation de votre parcours…" : feasibility ? "Ajouter mon dossier photo ou vidéo" : "Continuer ma déclaration"}
           </Button>
         </form>
       </div>

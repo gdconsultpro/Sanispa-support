@@ -19,6 +19,7 @@ type ScheduledVisit = Times & { technician_id: string | null; updated_at: string
 type MapPosition = { latitude?: number | null; longitude?: number | null; approximateLocation?: boolean };
 export type PrivatePartnerVisit = ScheduledVisit & {
   id: string;
+  service_category?: "sav" | "installation";
   spa_id?: string | null;
   maintenance_due_on?: string | null;
   title: string;

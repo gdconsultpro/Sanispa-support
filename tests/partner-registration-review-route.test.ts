@@ -10,7 +10,7 @@ test("SIRET review requires the real administrator MFA session and cannot be sel
  const key = "partner-approval:" + partner;
  globalThis.fetch=async(input,init)=>{const u=new URL(String(input));assert.equal(u.origin,db);
  if(u.pathname==="/auth/v1/user")return Response.json({id:admin,email:"admin@example.invalid",email_confirmed_at:"2026-01-01",app_metadata:{}});
- if(u.pathname.endsWith("/rpc/private_session_status"))return Response.json({active:true,is_admin:isAdmin,mfa_verified:mfa});
+ if(u.pathname.endsWith("/rpc/private_session_status"))return Response.json({ account_space: "customer",active:true,is_admin:isAdmin,mfa_verified:mfa});
  if(u.pathname.endsWith("/rpc/notify_partner_approval")){const body=JSON.parse(String(init?.body));assert.deepEqual(body,{p_partner:partner,p_actor:admin,p_expected_siret:body.p_expected_siret === null ? null : approval.expectedSiret});if(stale||denied)return Response.json({message:stale?"SIRET_CHANGED":"INCOMPLETE_REGISTRATION"},{status:400});approved=true;return Response.json(key);}
  if(u.pathname.endsWith("/rpc/claim_notifications")) { assert.deepEqual(JSON.parse(String(init?.body)), { p_key: key }); return Response.json([]); }
  if(u.pathname.endsWith("/rpc/admin_partner_approval_email_statuses")) {

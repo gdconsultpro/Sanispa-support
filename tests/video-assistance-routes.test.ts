@@ -27,7 +27,7 @@ async function fixture(run: (state: any, request: (path: string, body?: unknown)
     const url = new URL(String(input)); assert.equal(url.origin, db, "No Stripe, mail or other provider call is permitted");
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     if (url.pathname === "/auth/v1/user") return Response.json({ id: user, email: row.requester_email, email_confirmed_at: state.confirmed ? "2026-11-18" : null, banned_until: state.banned ? new Date(Date.now()+86400000).toISOString() : null, app_metadata: {} });
-    if (url.pathname.endsWith("/rpc/private_session_status")) return Response.json({ active: state.active, is_admin: state.isAdmin, mfa_verified: state.mfa });
+    if (url.pathname.endsWith("/rpc/private_session_status")) return Response.json({ account_space: "customer", active: state.active, is_admin: state.isAdmin, mfa_verified: state.mfa });
     if (url.pathname.endsWith("/customer_subscriptions")) return Response.json(null);
     if (url.pathname.endsWith("/rpc/grant_customer_trial_access")) { assert.equal(body.p_user, user); state.grants++; return Response.json(true); }
     if (url.pathname.endsWith("/rpc/consume_request_limit")) return Response.json(true);

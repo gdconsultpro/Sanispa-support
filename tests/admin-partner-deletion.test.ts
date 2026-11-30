@@ -71,7 +71,7 @@ test("partner deletion route requires MFA and same origin and reports a linked d
     if (url.pathname === "/auth/v1/user")
       return Response.json({ id: admin, email_confirmed_at: "2026-01-01" });
     if (url.pathname.endsWith("/rpc/private_session_status"))
-      return Response.json({ active: true, is_admin: true, mfa_verified: mfa });
+      return Response.json({ account_space: "customer", active: true, is_admin: true, mfa_verified: mfa });
     assert.equal(url.pathname, "/rest/v1/rpc/delete_admin_partner");
     assert.deepEqual(JSON.parse(String(init?.body)), { p_partner: partner, p_actor: admin });
     mutations++;

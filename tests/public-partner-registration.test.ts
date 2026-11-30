@@ -58,7 +58,7 @@ test("registration API derives identity and email from the verified session; fre
  const request=(payload:unknown,path="/api/partner/registration")=>new Request(app+path,{method:"POST",headers:{Authorization:`Bearer ${jwt}`,"Content-Type":"application/json"},body:JSON.stringify(payload)});
  globalThis.fetch=async(input,init)=>{const u=new URL(String(input)),body=init?.body?JSON.parse(String(init.body)):{};assert.equal(u.origin,db,"No external payment calls");calls.push({path:u.pathname,body});
   if(u.pathname==="/auth/v1/user")return Response.json({id:user,email:"Tech@Example.invalid",email_confirmed_at:unconfirmed?null:"2026-11-19",app_metadata:{}});
-  if(u.pathname.endsWith("/rpc/private_session_status"))return Response.json({active:true,is_admin:false,mfa_verified:false});
+  if(u.pathname.endsWith("/rpc/private_session_status"))return Response.json({ account_space: "customer",active:true,is_admin:false,mfa_verified:false});
   if(u.pathname.endsWith("/rpc/consume_request_limit"))return Response.json(true);
   if(u.pathname.endsWith("/rpc/register_partner_self")){assert.equal(body.p_user,user);assert.equal(body.p_email,"tech@example.invalid");return Response.json(other);}
   if(u.pathname.endsWith("/rpc/claim_notifications")){assert.equal(body.p_key,`partner-registration:${other}`);return Response.json([]);}

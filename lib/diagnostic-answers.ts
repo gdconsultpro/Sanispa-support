@@ -60,6 +60,7 @@ export function questionsFor(draft: AnswerDraft): Question[] {
   const problem = draft.problemType;
   if (!problem || !questionSets[problem]) return [];
   if (problem === "demenagement") return questionSets.demenagement;
+  if (problem === "installation") return questionSets.installation;
   const current = preDiagnosticQuestions[problem];
   const priorAnswers = questionSets[problem].filter(q => !current.some(item => item.id === q.id));
   const questions = [

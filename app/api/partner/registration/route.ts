@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
-import { requireUser, rateLimit } from "@/lib/client-auth";
+import { requireAuthenticatedSession, rateLimit } from "@/lib/client-auth";
 import { apiError, HttpError, readJson } from "@/lib/http";
 import { partnerRegistrationSchema } from "@/lib/partner-registration";
 import { needsPartnerPasswordChange } from "@/lib/partner-navigation";
 import { processNotifications } from "@/lib/notifications";
 export async function GET(request:Request){
  try{
-  const {user,supabase}=await requireUser(request);
+  const {user,supabase,accountSpace}=await requireAuthenticatedSession(request);
+  if(accountSpace==="admin")throw new HttpError(403,"Utilisez votre compte professionnel pour accéder à cette inscription.","ACCOUNT_SPACE_MISMATCH");
   const result=await supabase.rpc("partner_onboarding_status",{p_user:user.id,p_email:user.email!.toLowerCase()});
   if(result.error)throw result.error;
   return NextResponse.json({...result.data,passwordChangeRequired:needsPartnerPasswordChange(user)},{headers:{"Cache-Control":"private, no-store"}});
@@ -14,7 +15,8 @@ export async function GET(request:Request){
 }
 export async function POST(request:Request){
  try{
-  const {user,supabase}=await requireUser(request);
+  const {user,supabase,accountSpace}=await requireAuthenticatedSession(request);
+  if(accountSpace==="admin")throw new HttpError(403,"Utilisez votre compte professionnel pour accéder à cette inscription.","ACCOUNT_SPACE_MISMATCH");
   await rateLimit(supabase,`partner-register:${user.id}`,6,3600);
   const payload=partnerRegistrationSchema.parse(await readJson(request,10000));
   const result=await supabase.rpc("register_partner_self",{p_user:user.id,p_email:user.email!.toLowerCase(),p_profile:payload});

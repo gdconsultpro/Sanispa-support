@@ -2,6 +2,7 @@
 
 import { MapPin, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ServiceCategories, useServiceCategory } from "./ServiceCategories";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink } from "@/components/Button";
 import { PartnerVisitUnplan } from "@/components/PartnerVisitUnplan";
@@ -23,7 +24,13 @@ const timeLabel = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2
 const linkClass = "focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-full border border-sanispa-line bg-white px-3 py-2 text-sm font-bold text-sanispa-blue";
 const card = "min-w-0 rounded-2xl border border-sanispa-line bg-white p-4 shadow-soft sm:p-5";
 
-export function PartnerAppointments({ personalSchedule = false }: { personalSchedule?: boolean }) {
+export function PartnerAppointments(props: { personalSchedule?: boolean }) {
+  const category = useServiceCategory();
+  return <CategorizedAppointments key={category} {...props} />;
+}
+
+function CategorizedAppointments({ personalSchedule = false }: { personalSchedule?: boolean }) {
+  const category = useServiceCategory();
   const [view, setView] = useState<ScheduleView>(personalSchedule ? "upcoming" : "today");
   const [cursor, setCursor] = useState<Pick<PartnerDay["appointments"][number], "starts_at" | "id"> | null>(null);
   const [workspace, setWorkspace] = useState<PartnerDay | null>(null);
@@ -33,7 +40,7 @@ export function PartnerAppointments({ personalSchedule = false }: { personalSche
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
-    const query = new URLSearchParams({ view });
+    const query = new URLSearchParams({ view, categorie: category });
     if (cursor) {
       query.set("start", cursor.starts_at);
       query.set("id", cursor.id);
@@ -48,7 +55,7 @@ export function PartnerAppointments({ personalSchedule = false }: { personalSche
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [view, cursor, revision]);
+  }, [view, cursor, revision, category]);
 
   function refresh(next = view) {
     setWorkspace(null);
@@ -65,6 +72,7 @@ export function PartnerAppointments({ personalSchedule = false }: { personalSche
       <h1 className="text-3xl font-bold">{personalSchedule ? "Mes interventions" : "Ma journée"}</h1>
       {!personalSchedule && workspace ? <p className="mt-1 capitalize">{dateLabel.format(new Date(workspace.day + "T00:00:00Z"))}</p> : null}
     </header>
+    <ServiceCategories />
     {personalSchedule ? <div className="mb-4 flex flex-wrap gap-2" aria-label="Période des interventions">
       <Button type="button" variant={view === "upcoming" ? "primary" : "secondary"} aria-pressed={view === "upcoming"} onClick={() => refresh("upcoming")}>À venir</Button>
       <Button type="button" variant={view === "history" ? "primary" : "secondary"} aria-pressed={view === "history"} onClick={() => refresh("history")}>Historique</Button>

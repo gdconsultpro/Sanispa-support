@@ -20,6 +20,7 @@ export async function GET(request: Request) {
     const { day, from, to } = partnerDayRange(now);
     const params = new URL(request.url).searchParams;
     const view = scheduleViews.parse(params.get("view") ?? "today");
+    const category = params.has("categorie") ? z.enum(["sav", "installation"]).parse(params.get("categorie")) : null;
     const personal = partner.role !== "owner";
     if (!personal && view !== "today") throw new HttpError(400, "Utilisez le planning de l’équipe.");
     if (personal && !technicianId)
@@ -29,12 +30,16 @@ export async function GET(request: Request) {
     const cursor = params.has("start") || params.has("id")
       ? scheduleCursor.parse({ start: params.get("start"), id: params.get("id") }) : null;
     let privateVisits = supabase.from("partner_private_visits")
-      .select("id,title,starts_at,ends_at,technician_id,updated_at,completed_at,validated_at,field_started_at,client:partner_private_clients!inner(name,phone,street,postal_code,city)")
+      .select("id,service_category,title,starts_at,ends_at,technician_id,updated_at,completed_at,validated_at,field_started_at,client:partner_private_clients!inner(name,phone,street,postal_code,city)")
       .eq("partner_id", partner.id).eq("client.partner_id", partner.id);
     let sanispaVisits = supabase.from("partner_appointments")
       .select("diagnostic_id,starts_at,ends_at,technician_id,updated_at,diagnostic:diagnostics!inner(problem_type,status,intervened_at,created_at,customer:customers(name,address,phone),intervention_reports(performed_at,submitted_at,client_validated_at,client_outcome),partner_field_sessions(appointment_start,submitted_at))")
       .eq("partner_id", partner.id).eq("diagnostic.assigned_partner_id", partner.id).is("diagnostic.archived_at", null)
       .eq("diagnostic.intervention_reports.partner_id", partner.id).eq("diagnostic.partner_field_sessions.partner_id", partner.id);
+    if (category) {
+      privateVisits = privateVisits.eq("service_category", category);
+      sanispaVisits = category === "installation" ? sanispaVisits.eq("diagnostic.problem_type", "installation") : sanispaVisits.neq("diagnostic.problem_type", "installation");
+    }
     if (personal && technicianId) {
       privateVisits = privateVisits.eq("technician_id", technicianId);
       sanispaVisits = sanispaVisits.eq("technician_id", technicianId);

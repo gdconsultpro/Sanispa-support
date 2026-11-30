@@ -11,8 +11,11 @@ import { getSupabaseBrowser } from "@/lib/supabase-browser";
 import { partnerToken, redirectPartnerAccess } from "@/lib/partner-browser";
 import { partnerLoginPath, withPartnerTimeout } from "@/lib/partner-navigation";
 import type { PartnerLeadPreview } from "@/lib/partner-leads";
+import { ServiceCategories, useServiceCategory } from "@/components/ServiceCategories";
+import { serviceCategory } from "@/lib/service-category";
 
 export default function PartnerLeadsPage() {
+  const category=useServiceCategory();
   const [leads, setLeads] = useState<PartnerLeadPreview[]>([]);
   const [pendingVerification, setPendingVerification] = useState(false);
   const [error, setError] = useState("");
@@ -71,8 +74,10 @@ export default function PartnerLeadsPage() {
     return () => currentRequest.current?.abort();
   }, [loadLeads]);
 
+  const visibleLeads = leads.filter(lead => serviceCategory(lead.problemTypeKey) === category);
   return (
     <AppShell compact>
+      <ServiceCategories />
     <PartnerNavigation current="Demandes" />
       <p className="mb-4 text-sm">
         <Link
@@ -112,7 +117,7 @@ export default function PartnerLeadsPage() {
         </InfoCard>
       ) : null}
 
-      {!loading && !error && leads.length === 0 ? (
+      {!loading && !error && visibleLeads.length === 0 ? (
         <InfoCard>
           {pendingVerification ? "Votre SIRET est en cours de vérification. Vos demandes apparaîtront ici après validation de votre entreprise." : "Aucune demande proposée pour le moment. Vous recevrez un e-mail quand SANISPA vous proposera un dossier."}
         </InfoCard>
@@ -120,7 +125,7 @@ export default function PartnerLeadsPage() {
 
       {!loading && !error && leads.length ? (
         <div className="grid gap-4">
-          {leads.map((lead) => (
+          {visibleLeads.map((lead) => (
             <Link
               key={lead.id}
               href={`/partenaire/leads/${lead.id}`}

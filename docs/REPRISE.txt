@@ -1,0 +1,37 @@
+SANISPA SUPPORT — POINT DE REPRISE
+Mise à jour : 30 novembre 2026
+
+Application : https://support.sani-spa.fr
+Dépôt : https://github.com/gdconsultpro/Sanispa-support
+
+Travail préparé le 30 novembre :
+- Interfaces particulier, professionnel et administrateur distinctes.
+- Rôle lu côté serveur dans la base ; la session du navigateur ne choisit pas son rôle.
+- Nouveau parcours Installation & mise en service : projet, accès/manutention,
+  marque/modèle, dimensions si connues, photos du passage et de l’emplacement,
+  vidéo des accès recommandée (privée, trois fichiers de 30 Mo maximum).
+- Catégories SAV et Installation dans l’espace professionnel ; catégorie explicite
+  pour les interventions créées manuellement. Les disponibilités vérifient les deux.
+- Les paiements restent suspendus et les services offerts.
+
+Validation locale : TypeScript, ESLint (deux avertissements img préexistants),
+compilation Next et tests de rôles, photos, vidéos, catégories et base de données.
+Les tests utilisent des données fictives et ne créent aucun dossier réel.
+
+L’audit graphique et la maquette client sont livrés séparément dans le chat :
+Home Connect / GARDENA / Automower / MyDyson. La refonte complète du client
+n’est pas incluse dans ce lot fonctionnel. Direction proposée : Mon spa,
+Mes demandes, Entretien, Compte ; une action principale par écran.
+
+Règles de continuité entre ordinateurs :
+- Reprendre le même chat quand le transfert d’hôte est disponible.
+- Un dépôt Git partagé ne synchronise ni les cookies ni le contrôle du navigateur.
+- Avant de travailler : lire ce fichier, vérifier git status et les dernières révisions.
+- Après une session : enregistrer le travail dans Git, indiquer ici l’état livré,
+  la validation réalisée et la prochaine étape. Ne pas écraser de modifications locales.
+- Ne jamais stocker clés serveur, mots de passe, exports de chats ou données clients
+  dans ce dépôt public. Les affectations nominatives des comptes restent en base.
+
+Avant publication : appliquer les trois migrations 20261130 (espaces, vidéos,
+catégories) puis déployer le code. L’ancien code tolère ces migrations additives.
+La publication et l’affectation des comptes sont vérifiées et consignées dans le chat.

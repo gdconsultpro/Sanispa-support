@@ -22,7 +22,7 @@ test('every administrator entry checks server membership, MFA and revocation; ta
       // An attacker-controlled metadata role must never grant administrator access.
       return Response.json({id:userId,email:'client@example.invalid',email_confirmed_at:new Date().toISOString(),user_metadata:{role:'admin',aal:'aal2'}});
     }
-    if (url.pathname === '/rest/v1/rpc/private_session_status') return Response.json({active,is_admin:isAdmin,mfa_verified:mfa});
+    if (url.pathname === '/rest/v1/rpc/private_session_status') return Response.json({ account_space: "customer",active,is_admin:isAdmin,mfa_verified:mfa});
     throw new Error(`Unexpected sensitive operation: ${url.pathname}`);
   };
   try {
@@ -69,7 +69,7 @@ test('switching browser identity revokes only the old administrator session and 
     }
     if (url.pathname === '/rest/v1/rpc/private_session_status') {
       const body = JSON.parse(String(init?.body));
-      return Response.json({active:!revoked.includes(body.p_user===userId ? adminJwt : clientJwt),is_admin:body.p_user===userId,mfa_verified:body.p_user===userId});
+      return Response.json({account_space:body.p_user===userId ? "admin" : "customer",active:!revoked.includes(body.p_user===userId ? adminJwt : clientJwt),is_admin:body.p_user===userId,mfa_verified:body.p_user===userId});
     }
     if (url.pathname === '/auth/v1/logout') {
       assert.equal(url.searchParams.get('scope'),'local');

@@ -15,7 +15,7 @@ test("forum submission publishes ordinary posts, holds flagged posts, and explai
     const url = new URL(String(input));
     assert.equal(url.origin, "https://forum-fixture.invalid");
     if (url.pathname === "/auth/v1/user") return Response.json({ id: uid, email: "test@example.invalid", email_confirmed_at: "2026-11-19" });
-    if (url.pathname === "/rest/v1/rpc/private_session_status") return Response.json({ active: true, is_admin: false, mfa_verified: false });
+    if (url.pathname === "/rest/v1/rpc/private_session_status") return Response.json({ account_space: "customer", active: true, is_admin: false, mfa_verified: false });
     if (url.pathname === "/rest/v1/rpc/customer_has_premium") return Response.json(true);
     if (url.pathname === "/rest/v1/partner_users") return Response.json([]);
     if (url.pathname === "/rest/v1/rpc/consume_request_limit") { limits++; return Response.json(true); }

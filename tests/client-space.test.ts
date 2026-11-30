@@ -105,7 +105,7 @@ test("client overview endpoints constrain data to the session owner and return o
     const table = url.pathname.split("/").at(-1);
     const param = (key: string) => url.searchParams.get(key);
     if (url.pathname === "/auth/v1/user") return Response.json({ id: owner, email: "client@example.invalid", email_confirmed_at: created });
-    if (table === "private_session_status") return Response.json({ active: true });
+    if (table === "private_session_status") return Response.json({ account_space: "customer", active: true });
     if (table === "customer_has_premium") return Response.json(true);
     if (table === "customer_subscriptions") return Response.json({ status: "active", paid_until: "2099-01-01" });
     assert.equal(param("user_id"), `eq.${owner}`);

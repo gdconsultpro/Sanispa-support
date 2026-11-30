@@ -436,6 +436,7 @@ export default function EspaceClientPage() {
             <ButtonLink href={availableDrafts.length ? "/diagnostic?new=1" : "/diagnostic"}>
               {availableDrafts.length ? "Nouvelle demande" : "Déclarer une panne"}
             </ButtonLink>
+            <Link href="/installation" className="focus-ring rounded-xl border border-sanispa-line bg-white px-4 py-3 font-bold">Demander une installation</Link>
           </LagoonHero>
         </div>
       ) : null}

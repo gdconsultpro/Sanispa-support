@@ -8,15 +8,15 @@ const jwt=`e30.${Buffer.from(JSON.stringify({sub:uid,session_id:"30000000-0000-4
 const req=(body?:unknown)=>new Request(`${app}/api/client/moving-media${body?'':`?draftId=${draftId}`}`,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${jwt}`,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
 test("video API rejects foreign dossiers, over-limit uploads and spoofed files, and delivers private videos without proxying their bytes",async()=>{
  const fetch=globalThis.fetch,env={...process.env};Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:base,SUPABASE_SERVICE_ROLE_KEY:"fixture",NEXT_PUBLIC_SANISPA_BILLING_MODE:"live"});
- let owner=true,full=false,badSize=false,badVideo=false,finalized=0,storageCalls=0,media={id,draft_id:draftId,user_id:uid,storage_path:`${uid}/${draftId}/${id}.mp4`,file_name:"acces.mp4",mime_type:"video/mp4",file_size:1024,document_id:null as string|null};
+ let problem="demenagement", owner=true,full=false,badSize=false,badVideo=false,finalized=0,storageCalls=0,media={id,draft_id:draftId,user_id:uid,storage_path:`${uid}/${draftId}/${id}.mp4`,file_name:"acces.mp4",mime_type:"video/mp4",file_size:1024,document_id:null as string|null};
  globalThis.fetch=async(input,init)=>{
   const u=new URL(String(input));assert.equal(u.origin,base,"No production or third-party requests");const body=init?.body?JSON.parse(String(init.body)):{};
   if(u.pathname==="/auth/v1/user")return Response.json({id:uid,email:"client@example.invalid",email_confirmed_at:"2026-11-18"});
-  if(u.pathname.endsWith("/rpc/private_session_status"))return Response.json({active:true,is_admin:false,mfa_verified:false});
+  if(u.pathname.endsWith("/rpc/private_session_status"))return Response.json({ account_space: "customer",active:true,is_admin:false,mfa_verified:false});
   if(u.pathname.endsWith("/rpc/consume_request_limit"))return Response.json(true);
   if(u.pathname.endsWith("/rpc/customer_has_premium"))return Response.json(true);
   if(u.pathname.endsWith("/customer_subscriptions"))return Response.json({status:"active",paid_until:"2099-01-01"});
-  if(u.pathname.endsWith("/diagnostic_drafts")){assert.equal(u.searchParams.get("user_id"),`eq.${uid}`);return Response.json(owner?{id:draftId,payload:{problemType:"demenagement"},submitted_at:null}:null);}
+  if(u.pathname.endsWith("/diagnostic_drafts")){assert.equal(u.searchParams.get("user_id"),`eq.${uid}`);return Response.json(owner?{id:draftId,payload:{problemType:problem},submitted_at:null}:null);}
   if(u.pathname.endsWith("/moving_media_uploads")){
    if(init?.method==="POST"){media={...media,...body};return new Response(null,{status:204});}
    return Response.json(u.searchParams.has("id")?media:full?[{slot:0},{slot:1},{slot:2}]:[]);
@@ -41,6 +41,9 @@ test("video API rejects foreign dossiers, over-limit uploads and spoofed files, 
   owner=false;assert.equal((await POST(req(p))).status,404);assert.equal(storageCalls,0);owner=true;
   assert.equal((await POST(req({...p,size:31*1024*1024}))).status,400);assert.equal((await POST(req({...p,mime:"text/html"}))).status,400);
   full=true;assert.equal((await POST(req(p))).status,409);full=false;
+  problem="pompe";assert.equal((await POST(req(p))).status,404);
+  problem="installation";
+  owner=false;assert.equal((await GET(req())).status,404);owner=true;
   const signed=await POST(req(p));assert.equal(signed.status,200);assert.equal((await signed.json()).token,"fixture-token");
   badSize=true;assert.equal((await POST(req({draftId,action:"complete",id:media.id}))).status,400);assert.equal(finalized,0);badSize=false;
   badVideo=true;assert.equal((await POST(req({draftId,action:"complete",id:media.id}))).status,400);assert.equal(finalized,0);badVideo=false;

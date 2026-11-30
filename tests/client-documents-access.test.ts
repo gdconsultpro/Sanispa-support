@@ -31,7 +31,7 @@ test("client sees issued invoices, cannot delete SANISPA documents or deposit th
         email_confirmed_at: "2026-09-11",
       });
     if (url.pathname.endsWith("/rpc/private_session_status"))
-      return Response.json({
+      return Response.json({ account_space: "customer",
         active: true,
         is_admin: false,
         mfa_verified: false,

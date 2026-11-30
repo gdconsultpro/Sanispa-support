@@ -79,7 +79,7 @@ test("client administration actions require verified MFA and reject cross-origin
   globalThis.fetch = async (input, init) => {
     const url = new URL(String(input));
     if (url.pathname === "/auth/v1/user") return Response.json({ id: admin, email_confirmed_at: "2026-01-01" });
-    if (url.pathname.endsWith("/rpc/private_session_status")) return Response.json({ active: true, is_admin: true, mfa_verified: mfa });
+    if (url.pathname.endsWith("/rpc/private_session_status")) return Response.json({ account_space: "customer", active: true, is_admin: true, mfa_verified: mfa });
     assert.equal(url.pathname, "/rest/v1/rpc/manage_admin_customer_account");
     assert.deepEqual(JSON.parse(String(init?.body)), { p_actor: admin, p_user: buyer, p_action: "block" });
     mutations++;

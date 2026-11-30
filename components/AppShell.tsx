@@ -1,9 +1,13 @@
+"use client";
 import Image from "next/image";
 import Link from "next/link";
 import { paymentsPaused } from "@/lib/commercial-mode";
 import { DeclarationEntry } from "./DeclarationEntry";
 import { ClientAccountLink } from "./ClientAccountLink";
 import { ProfessionalAccountLink } from "./ProfessionalAccountLink";
+import { usePathname } from "next/navigation";
+import { accountSpaces, requestedAccountSpace } from "@/lib/account-space";
+import { AccountSignOut, useAccountIdentity } from "./AccountSpace";
 
 export function AppShell({
   children,
@@ -18,12 +22,16 @@ export function AppShell({
   clientHome?: boolean;
   declarationFlow?: boolean;
 }) {
+  const path = usePathname();
+  const identity = useAccountIdentity();
+  const space = requestedAccountSpace(path) ?? identity?.space;
+  const current = space ? accountSpaces[space] : null;
   return (
-    <main className="app-background min-h-screen">
-      {paymentsPaused() ? <div className="sanispa-service-banner px-4 py-2 text-center text-xs font-medium">Services gratuits pour les particuliers et les partenaires · Sans carte bancaire</div> : null}
+    <main className="app-background min-h-screen" data-sanispa-interface={space ?? "public"}>
+      {paymentsPaused() && space !== "admin" ? <div className="sanispa-service-banner px-4 py-2 text-center text-xs font-medium">{space === "partner" ? "Votre espace professionnel · Accès gratuit actuellement" : "Votre accompagnement spa · Services gratuits actuellement"}</div> : null}
       <header className="app-header">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
-          <Link href="/" className="app-header__brand inline-flex items-center focus-ring">
+          <Link href={identity ? accountSpaces[identity.space].home : current?.login ?? "/"} className="app-header__brand inline-flex items-center focus-ring">
             <Image
               src="/sanispa-logo.png"
               width={120}
@@ -33,19 +41,21 @@ export function AppShell({
               className="h-12 w-auto object-contain"
             />
           </Link>
-          <nav aria-label="Navigation principale" className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm font-bold sm:justify-end">
-            {clientHome || declarationFlow ? null : <DeclarationEntry />}
-            <ClientAccountLink clientSpace={clientSpace} />
-            {declarationFlow ? null : <ProfessionalAccountLink clientSpace={clientSpace} />}
+          <nav aria-label={current?.label ?? "Choisir mon espace"} className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm font-bold sm:justify-end">
+            {space === "admin" ? <Link href="/admin" className="focus-ring rounded-full border bg-white px-4 py-3">Administration</Link>
+              : space === "partner" ? <><ProfessionalAccountLink clientSpace={false} />{identity?.space === "partner" ? <><Link href="/partenaire/planning" className="focus-ring rounded-full border bg-white px-4 py-3">Mon planning</Link><Link href="/partenaire/interventions" className="focus-ring rounded-full border bg-white px-4 py-3">Mes interventions</Link></> : null}</>
+              : <>{clientHome || declarationFlow ? null : <DeclarationEntry />}<ClientAccountLink clientSpace={clientSpace} />{!space && !declarationFlow ? <ProfessionalAccountLink clientSpace={false} /> : null}</>}
+            {identity ? <AccountSignOut destination={accountSpaces[identity.space].login} /> : null}
           </nav>
         </div>
+        {current ? <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 pb-3 text-sm text-[#e2eef5] sm:px-6"><span className="font-bold">{current.label}</span>{identity ? <span className="break-all">{identity.email}</span> : null}</div> : null}
       </header>
       <div
         className={`mx-auto w-full min-w-0 max-w-7xl px-4 sm:px-6 ${compact ? "py-6" : "py-8 sm:py-12"}`}
       >
         {children}
       </div>
-      <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 border-t border-sanispa-line px-4 py-7 text-sm text-sanispa-steel"><span>SANISPA Support · Votre spa, bien accompagné</span><div className="flex flex-wrap gap-5"><Link href="/acces?next=compte" className="focus-ring rounded underline">Créer mon compte particulier</Link><Link href="/partenaire/inscription" className="focus-ring rounded underline">Devenir partenaire</Link><Link href="/admin/connexion" className="focus-ring rounded underline">Administration</Link></div></footer>
+      <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 border-t border-sanispa-line px-4 py-7 text-sm text-sanispa-steel"><span>SANISPA Support · {current?.label ?? "Votre spa, bien accompagné"}</span><div className="flex flex-wrap gap-5">{space === "admin" ? null : space === "partner" ? <Link href="/partenaire/inscription" className="focus-ring rounded underline">Mon inscription professionnelle</Link> : space === "customer" ? <Link href="/acces?next=compte" className="focus-ring rounded underline">Mon compte particulier</Link> : <><Link href="/connexion" className="focus-ring rounded underline">Particuliers</Link><Link href="/partenaire/connexion" className="focus-ring rounded underline">Professionnels</Link></>}</div></footer>
     </main>
   );
 }

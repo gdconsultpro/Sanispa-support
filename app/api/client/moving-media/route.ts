@@ -11,7 +11,7 @@ async function owned(request: Request, id: string, writing = false) {
  const context = await requireUser(request);
  const draft = await context.supabase.from("diagnostic_drafts").select("id,payload,submitted_at").eq("id", id).eq("user_id", context.user.id).maybeSingle();
  if (draft.error) throw draft.error;
- if (!draft.data || draft.data.payload.problemType !== "demenagement") throw new HttpError(404,"Demande de déménagement introuvable.");
+ if (!draft.data || !["demenagement","installation"].includes(draft.data.payload.problemType)) throw new HttpError(404,"Demande d’installation ou de déménagement introuvable.");
  if (writing && draft.data.submitted_at) throw new HttpError(409,"Cette demande a déjà été envoyée. Contactez SANISPA pour la compléter.");
  return context;
 }

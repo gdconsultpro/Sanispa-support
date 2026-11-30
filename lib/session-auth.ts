@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { HttpError } from "./http";
+import { isAccountSpace } from "./account-space";
 
 /** Only use claims after Supabase has verified this exact token and its owner. */
 export async function verifySessionToken(token: string, supabase: SupabaseClient) {
@@ -13,5 +14,8 @@ export async function verifySessionToken(token: string, supabase: SupabaseClient
   const { data: state, error: stateError } = await supabase.rpc("private_session_status", { p_user: data.user.id, p_session: claims.session_id });
   if (stateError) throw new HttpError(503, "Vérification de session indisponible. Réessayez dans un instant.");
   if (!state?.active) return null;
-  return { user: data.user, claims, isAdmin: state.is_admin === true, mfaVerified: state.mfa_verified === true };
+  const space: unknown = state.account_space;
+  if (!isAccountSpace(space)) throw new HttpError(503, "Votre espace ne peut pas être vérifié. Réessayez dans un instant.");
+  return { user: data.user, claims, isAdmin: state.is_admin === true, mfaVerified: state.mfa_verified === true,
+    accountSpace: state.is_admin === true ? "admin" as const : space };
 }
