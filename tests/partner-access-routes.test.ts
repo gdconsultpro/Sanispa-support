@@ -14,7 +14,7 @@ async function fixture(run:(state:any)=>Promise<void>){
  globalThis.fetch=async(input,init)=>{
   const url=new URL(String(input));assert.equal(url.origin,base);if(init?.method && !['GET','POST'].includes(init.method))state.mutations++;
   if(url.pathname==='/auth/v1/user')return state.authValid?Response.json({id:uid,email_confirmed_at:'2026-09-11',app_metadata:{partner_password_change_required:state.required}}):Response.json({msg:'invalid',code:'bad_jwt'},{status:401});
-  if(url.pathname==='/rest/v1/rpc/private_session_status')return Response.json({active:true,is_admin:false,mfa_verified:false});
+  if(url.pathname==='/rest/v1/rpc/private_session_status')return Response.json({ account_space: "partner",active:true,is_admin:false,mfa_verified:false});
   if(url.pathname==='/rest/v1/partner_users')return Response.json(state.linked?[{role:'owner',active:!state.inactive,partners:{id:pid,company_name:'Fictif',email:'fictif@example.invalid',active:true,leads_paid:false}}]:[]);
   if(url.pathname==='/rest/v1/diagnostics'){state.reads++;return Response.json({id:did,request_type:'TECHNICAL_REQUEST',assigned_partner_id:other,matched_partner_ids:[pid]});}
   state.mutations++;throw new Error(`Unexpected ${url.pathname}`);

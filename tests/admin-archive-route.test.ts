@@ -28,7 +28,7 @@ test("admin removal archives and restores the exact dossier independently of sta
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     assert.equal(url.origin, process.env.NEXT_PUBLIC_SUPABASE_URL);
     if (url.pathname === "/auth/v1/user") return Response.json({ id: user, email_confirmed_at: "2026-09-01T00:00:00Z" });
-    if (url.pathname === "/rest/v1/rpc/private_session_status") return Response.json({ active: true, is_admin: isAdmin, mfa_verified: true });
+    if (url.pathname === "/rest/v1/rpc/private_session_status") return Response.json({ account_space: "customer", active: true, is_admin: isAdmin, mfa_verified: true });
     assert.equal(url.pathname, "/rest/v1/diagnostics");
     assert.equal(init?.method, "PATCH");
     assert.equal(url.searchParams.get("id"), "eq." + dossier);
@@ -61,7 +61,7 @@ test("bulk removal checks admin, MFA and origin and submits only the selected un
   globalThis.fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if (url.pathname === "/auth/v1/user") return Response.json({ id: user, email_confirmed_at: "2026-09-01T00:00:00Z" });
-    if (url.pathname === "/rest/v1/rpc/private_session_status") return Response.json({ active: true, is_admin: isAdmin, mfa_verified: true });
+    if (url.pathname === "/rest/v1/rpc/private_session_status") return Response.json({ account_space: "customer", active: true, is_admin: isAdmin, mfa_verified: true });
     assert.equal(url.pathname, "/rest/v1/rpc/archive_admin_diagnostics");
     mutations.push(JSON.parse(String(init?.body)));
     return Response.json(2);

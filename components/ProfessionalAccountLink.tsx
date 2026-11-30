@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { partnerAccountPath, partnerLoginPath, withPartnerTimeout } from "@/lib/partner-navigation";
 import { useClientSession } from "./SessionPrivacy";
+import { useAccountIdentity } from "./AccountSpace";
 
 type Access = { status: "guest" | "checking" | "other" | "registration" } | { status: "partner"; passwordChangeRequired: boolean; role?: string };
 const ProfessionalAccount = createContext<Access>({ status: "guest" });
@@ -11,10 +12,11 @@ export const useProfessionalAccount = () => useContext(ProfessionalAccount);
 
 export function ProfessionalAccountProvider({ children }: { children: ReactNode }) {
   const token = useClientSession()?.access_token;
+  const identity = useAccountIdentity();
   const [resolved, setResolved] = useState<{ token: string; access: Access } | null>(null);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || identity?.space !== "partner") return;
     const controller = new AbortController();
     async function check(accessToken: string) {
       let access: Access = { status: "other" };
@@ -35,9 +37,9 @@ export function ProfessionalAccountProvider({ children }: { children: ReactNode 
     }
     void check(token);
     return () => controller.abort();
-  }, [token]);
+  }, [token, identity?.space]);
 
-  const access: Access = !token ? { status: "guest" }
+  const access: Access = !token ? { status: "guest" } : identity?.space !== "partner" ? { status: "other" }
     : resolved?.token === token ? resolved.access : { status: "checking" };
   return <ProfessionalAccount.Provider value={access}>{children}</ProfessionalAccount.Provider>;
 }

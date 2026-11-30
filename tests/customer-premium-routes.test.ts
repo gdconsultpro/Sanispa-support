@@ -26,7 +26,7 @@ async function fixture(run: (state: any) => Promise<void>) {
     }
     assert.equal(url.origin, db, `Unexpected external call ${url.origin}`);
     if (url.pathname === "/auth/v1/user") return Response.json({ id: uid, email: "test@example.invalid", email_confirmed_at: "2026-11-18", app_metadata: {} });
-    if (url.pathname.endsWith("/rpc/private_session_status")) return Response.json({ active: true, is_admin: false, mfa_verified: false });
+    if (url.pathname.endsWith("/rpc/private_session_status")) return Response.json({ account_space: "customer", active: true, is_admin: false, mfa_verified: false });
     if (url.pathname.endsWith("/rpc/customer_has_premium")) return Response.json(state.active);
     if (url.pathname.endsWith("/customer_subscriptions")) return Response.json(state.active ? { status: "active", paid_until: "2099-01-01" } : null);
     if (url.pathname.endsWith("/partner_users")) return Response.json(state.partner ? [{ id: "membership" }] : []);

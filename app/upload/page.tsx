@@ -26,6 +26,8 @@ export default function UploadPage() {
         if (!stored.problemType)
             router.push("/diagnostic");
     }, [router]);
+    const installation = draft.problemType === "installation";
+    const feasibility = installation || draft.problemType === "demenagement";
     const photos = getPhotoRequirements(draft.problemType, draft.photos);
     async function handleFile(photoId: string, file?: File) {
         if (!file)
@@ -64,13 +66,13 @@ export default function UploadPage() {
         }
     }
     return (<AppShell compact declarationFlow>
-      <StepHeader labels={draft.problemType === "demenagement" ? ["Le transport", "Photos et vidéos", "La validation"] : undefined} eyebrow={draft.problemType === "demenagement" ? "Étape 2" : "Étape 3"} title={draft.problemType === "demenagement" ? "Mon dossier de faisabilité : photos et vidéos" : "Photos du spa"} description="Les photos marquées d’un * sont obligatoires. Formats acceptés : JPG, PNG ou WebP, 20 Mo maximum par photo, 5 photos maximum. Ne démontez rien pour prendre une photo ; laissez les éléments inaccessibles de côté. Elles sont réduites automatiquement. Attendez la confirmation de sauvegarde avant de quitter la page."/>
+      <StepHeader labels={feasibility ? [installation ? "Le projet" : "Le transport", "Photos et vidéos", "La validation"] : undefined} eyebrow={feasibility ? "Étape 2" : "Étape 3"} title={feasibility ? "Mon dossier de faisabilité : photos et vidéos" : "Photos du spa"} description="Les photos marquées d’un * sont obligatoires. Formats acceptés : JPG, PNG ou WebP, 20 Mo maximum par photo, 5 photos maximum. Ne démontez rien pour prendre une photo ; laissez les éléments inaccessibles de côté. Elles sont réduites automatiquement. Attendez la confirmation de sauvegarde avant de quitter la page."/>
       <DraftSave draft={draft} step="/upload"/>
-      <BackLink href={draft.problemType === "demenagement" ? "/diagnostic" : "/questionnaire"}/>
-      {draft.problemType === "demenagement" && draft.draftId ? <MovingMedia draftId={draft.draftId} onBusyChange={setMediaProcessing} /> : null}
+      <BackLink href={feasibility ? "/diagnostic" : "/questionnaire"}/>
+      {feasibility && draft.draftId ? <MovingMedia installation={installation} draftId={draft.draftId} onBusyChange={setMediaProcessing} /> : null}
 
       <form onSubmit={submit} className="space-y-4 rounded-md border border-sanispa-line bg-white p-4 shadow-soft sm:p-6">
-        {draft.problemType === "demenagement" ? <p className="rounded-xl bg-sanispa-ice p-4 text-sm leading-6">Photographiez le spa, le parcours jusqu’au véhicule, les passages étroits, les obstacles et l’emplacement de livraison. Vous pouvez aussi ajouter une courte vidéo dans le dossier ci-dessus. Ces éléments restent dans votre dossier privé.</p> : null}
+        {installation ? <p className="rounded-xl bg-sanispa-ice p-4 text-sm leading-6">Joignez les photos du portail, du passage et de l’emplacement final. Vous pouvez ajouter une vidéo montrant tout le trajet du portail au spa. Les médias restent dans votre dossier privé et seront accessibles au professionnel autorisé.</p> : draft.problemType === "demenagement" ? <p className="rounded-xl bg-sanispa-ice p-4 text-sm leading-6">Photographiez le spa, le parcours jusqu’au véhicule, les passages étroits, les obstacles et l’emplacement de livraison. Vous pouvez aussi ajouter une courte vidéo dans le dossier ci-dessus. Ces éléments restent dans votre dossier privé.</p> : null}
         {photos.map((photo) => (<div key={photo.id} className="block rounded-md border border-sanispa-line p-4">
             <span className="mb-3 flex items-center gap-3 text-sm font-bold text-sanispa-navy">
               <Camera size={20} aria-hidden="true"/>

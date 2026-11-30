@@ -20,8 +20,8 @@ export type DraftListItem = {
 };
 
 export function draftStepLabel(step: DraftStep, problem?: string | null) {
-  if (step === "/diagnostic") return problem === "demenagement" ? "Le trajet et les accès" : "Votre spa et vos coordonnées";
+  if (step === "/diagnostic") return problem === "installation" ? "Le projet et les accès" : problem === "demenagement" ? "Le trajet et les accès" : "Votre spa et vos coordonnées";
   if (step === "/questionnaire") return "Les symptômes";
-  if (step === "/upload") return problem === "demenagement" ? "Les photos et vidéos" : "Les photos";
+  if (step === "/upload") return ["demenagement", "installation"].includes(problem || "") ? "Les photos et vidéos" : "Les photos";
   return step === "/resume" ? "Le résumé avant envoi" : "Votre déclaration";
 }

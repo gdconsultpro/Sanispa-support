@@ -28,7 +28,7 @@ export function validateSubmission(input: unknown) {
         throw new Error("Choisissez une prestation disponible.");
     validateAnswers(p);
     const missing = missingRequiredPhotos(p);
-    if (missing.length) throw new Error("Ajoutez la photo du clavier ou indiquez pourquoi elle est impossible à fournir.");
+    if (missing.length) throw new Error(p.problemType === "installation" ? "Ajoutez les photos du passage et de l’emplacement final pour préparer votre installation." : "Ajoutez la photo du clavier ou indiquez pourquoi elle est impossible à fournir.");
     return p;
 }
 export { draftSteps } from "./client-drafts";

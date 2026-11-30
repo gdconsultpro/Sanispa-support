@@ -65,7 +65,7 @@ async function fixture(run: (state: any) => Promise<void>) {
         app_metadata: {},
       });
     if (url.pathname.endsWith("/rpc/private_session_status"))
-      return Response.json({
+      return Response.json({ account_space: "partner",
         active: true,
         is_admin: false,
         mfa_verified: false,

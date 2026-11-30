@@ -11,6 +11,7 @@ export const problemTypes: Array<{ value: ProblemType; label: string }> = [
   { value: "bruit-anormal", label: "Bruit anormal" },
   { value: "autre", label: "Autre problème / je ne sais pas où le classer" },
   { value: "demenagement", label: "Déménagement de mon spa" },
+  { value: "installation", label: "Installation & mise en service" },
 ];
 
 export const unknown = "Je ne sais pas";
@@ -180,6 +181,19 @@ const pumpDetails = text("pump_details", "Un détail à ajouter ?", {
   help: "Par exemple, un code affiché, une remise en eau récente ou ce que vous avez déjà essayé.",
 });
 const specific: Record<ProblemType, Question[]> = {
+  installation: [
+    radio("installation_service", "De quoi avez-vous besoin ?", ["Installation et mise en service", "Installation et manutention uniquement", "Mise en service d’un spa déjà en place"], { required: true, section: "Votre projet" }),
+    text("installation_period", "Date ou période souhaitée"),
+    text("installation_dimensions", "Dimensions du spa : longueur × largeur × hauteur, si connues", { help: "Précisez les unités ou indiquez « Je ne sais pas ». La marque et le modèle peuvent aussi être renseignés plus haut s’ils sont connus." }),
+    number("installation_weight", "Poids à vide du spa (kg), si connu", { min: 1, max: 100000, unknownOptions: ["Valeur inconnue"], help: "Recopiez la notice ; ne tentez pas de soulever ou de déplacer le spa." }),
+    radio("installation_access", "Comment accède-t-on à l’emplacement final ?", ["De plain-pied", "Marches ou escalier", "Terrasse ou étage", "Emplacement encastré / semi-encastré", unknown], { required: true, section: "Accès et manutention" }),
+    text("installation_access_details", "Décrivez le trajet entre le portail et l’emplacement final", { type: "textarea", required: true, help: "Largeur et hauteur du portail, passage le plus étroit, marches, pente, virages, obstacles et distance depuis le stationnement du véhicule. Précisez les mesures connues et les points à confirmer." }),
+    radio("installation_lifting", "Un engin de levage semble-t-il nécessaire ?", ["Oui", "Non, a priori", unknown], { help: "Le professionnel confirmera les moyens de manutention adaptés avant l’intervention." }),
+    radio("installation_base", "Le support destiné au spa est-il prêt ?", ["Oui", "Non", "En cours de préparation", unknown], { required: true, section: "Préparation de l’emplacement" }),
+    radio("installation_electricity", "L’alimentation électrique a-t-elle été préparée par un professionnel ?", ["Oui", "Non", "Rendez-vous prévu", unknown]),
+    radio("installation_water", "Un point d’eau est-il disponible pour le remplissage ?"),
+    text("installation_details", "Autres précisions sur votre installation", { type: "textarea" }),
+  ],
   demenagement: [
     text("moving_departure", "Adresse d’enlèvement du spa : numéro et rue", { required: true, section: "Les adresses de votre déménagement" }),
     text("moving_destination", "Adresse de livraison complète : numéro, rue, code postal et ville", { required: true }),
@@ -855,6 +869,7 @@ const specific: Record<ProblemType, Question[]> = {
 const contextLabels: Record<ProblemType, { since: string; events: string[] }> =
   {
     demenagement: { since: "", events: [] },
+    installation: { since: "", events: [] },
     fuite: {
       since:
         "Depuis quand avez-vous constaté la fuite ou la baisse du niveau d’eau ?",
@@ -969,7 +984,7 @@ const additionalIssue: Question[] = [
 export const questionSets = Object.fromEntries(
   problemTypes.map(({ value }) => {
     const shared =
-      ["traitement-eau", "demenagement"].includes(value)
+      ["traitement-eau", "demenagement", "installation"].includes(value)
         ? []
         : common.map((q) => {
             let question =
@@ -1032,19 +1047,19 @@ export const questionSets = Object.fromEntries(
       value,
       [
         ...specific[value].map((q, i) =>
-          i === 0 && value !== "traitement-eau"
+          i === 0 && !["traitement-eau", "demenagement", "installation"].includes(value)
             ? { ...q, section: "Ce que vous constatez" }
             : q,
         ),
         ...shared,
         ...(value === "pompe" ? [pumpDetails] : []),
-        ...(value === "demenagement" ? [] : additionalIssue),
+        ...(["demenagement", "installation"].includes(value) ? [] : additionalIssue),
       ],
     ];
   }),
 ) as Record<ProblemType, Question[]>;
 
-type Breakdown = Exclude<ProblemType, "demenagement">;
+type Breakdown = Exclude<ProblemType, "demenagement" | "installation">;
 
 // These questions keep their existing answer keys so a resumed draft shows its previous selections.
 function existingQuestion(problem: Breakdown, id: string): Question {
@@ -1144,6 +1159,10 @@ type PhotoRequirement = {
   problemTypes?: ProblemType[];
 };
 export const photoRequirements: PhotoRequirement[] = [
+  { id: "installation_spa", label: "Vue d’ensemble du spa ou photo du modèle prévu", required: false, problemTypes: ["installation"] },
+  { id: "installation_gate", label: "Portail et passage jusqu’à l’emplacement final", required: true, problemTypes: ["installation"] },
+  { id: "installation_place", label: "Emplacement final et support du spa", required: true, problemTypes: ["installation"] },
+  { id: "installation_obstacles", label: "Passages étroits, marches et obstacles éventuels", required: false, problemTypes: ["installation"] },
   { id: "moving_spa", label: "Vue d’ensemble du spa à déplacer", required: false, problemTypes: ["demenagement"] },
   { id: "moving_departure", label: "Passage et accès au départ", required: false, problemTypes: ["demenagement"] },
   { id: "moving_arrival", label: "Passage et emplacement à l’arrivée", required: false, problemTypes: ["demenagement"] },
@@ -1223,7 +1242,7 @@ export function getPhotoRequirements(
 ) {
   // Keep already attached legacy photos available when the suggestions evolve.
   const suggested = photoRequirements.filter((photo) =>
-    problemType === "traitement-eau" || problemType === "demenagement"
+    problemType === "traitement-eau" || problemType === "demenagement" || problemType === "installation"
       ? photo.problemTypes?.includes(problemType)
       : !photo.problemTypes ||
         (problemType && photo.problemTypes?.includes(problemType)),
@@ -1254,7 +1273,7 @@ export function isPhotoRequired(
   photoId: string,
   problemType?: ProblemType | "",
 ) {
-  return photoId === "keyboard" && problemType === "electrique";
+  return photoId === "keyboard" && problemType === "electrique" || problemType === "installation" && ["installation_gate", "installation_place"].includes(photoId);
 }
 export const remotePlans = [
   {

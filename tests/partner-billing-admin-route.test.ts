@@ -65,7 +65,7 @@ async function withLocalTransport(run: (state: FixtureState) => Promise<void>) {
       return Response.json({ id: administratorId, email_confirmed_at: "2026-09-01T00:00:00Z" });
     }
     if (url.pathname === "/rest/v1/rpc/private_session_status") {
-      return Response.json({ active: true, is_admin: state.isAdmin, mfa_verified: true });
+      return Response.json({ account_space: "customer", active: true, is_admin: state.isAdmin, mfa_verified: true });
     }
     if (url.pathname === "/rest/v1/rpc/set_partner_leads_paid") {
       assert.equal(init?.method, "POST");

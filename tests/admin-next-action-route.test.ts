@@ -23,7 +23,7 @@ test("next-action route enforces administrator/MFA/origin and takes actor only f
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     assert.equal(url.origin, "https://follow-up-test.example.invalid");
     if (url.pathname === "/auth/v1/user") return Response.json({ id: userId, email_confirmed_at: "2026-09-01T00:00:00Z" });
-    if (url.pathname === "/rest/v1/rpc/private_session_status") return Response.json({ active, is_admin: isAdmin, mfa_verified: mfa });
+    if (url.pathname === "/rest/v1/rpc/private_session_status") return Response.json({ account_space: "customer", active, is_admin: isAdmin, mfa_verified: mfa });
     if (url.pathname === "/rest/v1/rpc/update_admin_next_action") {
       const body = JSON.parse(String(init?.body)); writes.push(body);
       return Response.json({ text: body.p_text, dueAt: body.p_due_at, state: "pending", version: 1 });
@@ -59,7 +59,7 @@ test("next-action route reports conflicts without a success snapshot and support
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     assert.equal(url.origin, "https://follow-up-test.example.invalid");
     if (url.pathname === "/auth/v1/user") return Response.json({ id: userId, email_confirmed_at: "2026-09-01T00:00:00Z" });
-    if (url.pathname === "/rest/v1/rpc/private_session_status") return Response.json({ active: true, is_admin: true, mfa_verified: true });
+    if (url.pathname === "/rest/v1/rpc/private_session_status") return Response.json({ account_space: "customer", active: true, is_admin: true, mfa_verified: true });
     if (url.pathname === "/rest/v1/rpc/update_admin_next_action") {
       if (rpcError) return Response.json({ code: "P0001", message: rpcError }, { status: 400 });
       if (emptyResult) return Response.json(null);

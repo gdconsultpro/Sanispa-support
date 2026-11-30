@@ -23,7 +23,7 @@ async function fixture(run:(s:any)=>Promise<void>){
   if (u.origin === db && u.pathname === "/auth/v1/user")
    return Response.json({ id: user, email: "client@example.invalid", email_confirmed_at: s.confirmed ? "2026-11-21" : null });
   if (u.origin === db && u.pathname.endsWith("/rpc/private_session_status"))
-   return Response.json({ active: true });
+   return Response.json({ account_space: "customer", active: true });
   if (u.origin === db && u.pathname.endsWith("/rpc/claim_client_signup_draft"))
    return Response.json({ id, step: "/questionnaire", version: 1, payload });
   if(u.origin===db&&u.pathname==="/auth/v1/admin/generate_link"){

@@ -8,7 +8,8 @@ export type ProblemType =
   | "filtration"
   | "bruit-anormal"
   | "autre"
-  | "demenagement";
+  | "demenagement"
+  | "installation";
 export type ChoiceType = "intervention" | "devis" | "remote";
 export type PaymentPlan = "photo" | "guided" | "premium" | "water";
 export type DiagnosticStatus =

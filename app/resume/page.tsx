@@ -43,10 +43,12 @@ export default function ResumePage() {
       return;
     }
     setMissingContact(missingContactFields(stored));
-    setDraft(stored.problemType === "demenagement" ? { ...stored, choice: "devis", paymentPlan: "" } : stored);
+    setDraft(stored.problemType === "installation" ? { ...stored, choice: "intervention", paymentPlan: "" } : stored.problemType === "demenagement" ? { ...stored, choice: "devis", paymentPlan: "" } : stored);
   }, [router]);
 
   const moving = draft.problemType === "demenagement";
+  const installation = draft.problemType === "installation";
+  const feasibility = moving || installation;
   const waterPlan = draft.problemType === "traitement-eau" ? remotePlans.find(plan => plan.id === "water" && plan.enabled) : undefined;
 
   function selectOrientation(choice: DiagnosticDraft["choice"]) {
@@ -96,16 +98,16 @@ export default function ResumePage() {
 
   return <AppShell compact declarationFlow>
     <div className="mx-auto max-w-3xl">
-      <StepHeader eyebrow={moving ? "Étape 3" : "Étape 4"}
-        labels={moving ? ["Le transport", "Photos et vidéos", "La validation"] : undefined}
-        title={moving ? "Vérifier mon projet de déménagement" : "Vérifier et envoyer ma demande"}
-        description={moving ? "Vérifiez les adresses et les accès. SANISPA étudiera la faisabilité et préparera votre devis."
+      <StepHeader eyebrow={feasibility ? "Étape 3" : "Étape 4"}
+        labels={feasibility ? [installation ? "Le projet" : "Le transport", "Photos et vidéos", "La validation"] : undefined}
+        title={installation ? "Vérifier ma demande d’installation" : moving ? "Vérifier mon projet de déménagement" : "Vérifier et envoyer ma demande"}
+        description={installation ? "Vérifiez les informations du spa, les accès et le dossier photo. Le professionnel confirmera les moyens de manutention avant l’intervention." : moving ? "Vérifiez les adresses et les accès. SANISPA étudiera la faisabilité et préparera votre devis."
           : "Vérifiez vos informations et choisissez ce que vous attendez de SANISPA."} />
       <DraftSave draft={draft} step="/resume" sync={!saving} />
-      <BackLink href="/upload" label={moving ? "Retour aux photos et vidéos" : "Retour aux photos"} />
+      <BackLink href="/upload" label={feasibility ? "Retour aux photos et vidéos" : "Retour aux photos"} />
 
       <form onSubmit={submit} className="space-y-4">
-        <DiagnosticSummary draft={draft} contactEdit={!moving ? {
+        <DiagnosticSummary draft={draft} contactEdit={!feasibility ? {
           fields: missingContact,
           expanded: editingContact,
           toggle: () => setEditingContact(value => !value),
@@ -114,9 +116,9 @@ export default function ResumePage() {
             setDraft(current => ({ ...current, [field]: value }));
           },
         } : undefined} />
-        {moving && draft.draftId ? <MovingMedia draftId={draft.draftId} readOnly /> : null}
+        {feasibility && draft.draftId ? <MovingMedia installation={installation} draftId={draft.draftId} readOnly /> : null}
 
-        {!moving ? <div className={section}>
+        {!feasibility ? <div className={section}>
           <fieldset>
             <legend className="mb-3 text-lg font-bold">De quoi avez-vous besoin ?</legend>
             <div className="grid gap-2">

@@ -41,6 +41,7 @@ export function DeclarationEntry({ home = false }: { home?: boolean }) {
   if (!home) return <Link href={href} className="focus-ring rounded-full bg-sanispa-blue px-4 py-3 text-white">{label}</Link>;
   return <>
     <ButtonLink href={href}>{label}</ButtonLink>
+    <ButtonLink href="/installation" variant="secondary">Demander une installation</ButtonLink>
     {hasDraft ? <ButtonLink href="/diagnostic?new=1" variant="secondary">Nouvelle demande</ButtonLink> : null}
   </>;
 }

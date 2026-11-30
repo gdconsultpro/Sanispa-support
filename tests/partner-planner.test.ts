@@ -42,7 +42,7 @@ test("the initial intervention and contact are written atomically, and a removed
   const id = (number: number) => `f73170c0-0820-479b-9c89-${String(number).padStart(12, "0")}`;
   const partner = id(1), outsider = id(2), actor = id(3), otherActor = id(4), foreignTechnician = id(5);
   const client = { id: id(6), name: "Client à conserver", phone: "0600000000", email: "contact@example.invalid", street: "", postal_code: "", city: "" };
-  const visit = { id: id(7), title: "Entretien", description: "Contrôle du spa", starts_at: null, ends_at: null, technician_id: null };
+  const visit = { id: id(7), service_category: "installation", title: "Installation", description: "Contrôle du spa", starts_at: null, ends_at: null, technician_id: null };
   try {
     await db.exec(`
       insert into auth.users(id,email) values ('${actor}','actor@example.invalid'),('${otherActor}','other@example.invalid');
@@ -57,8 +57,10 @@ test("the initial intervention and contact are written atomically, and a removed
     await assert.rejects(create(visit, otherActor), /ASSIGNED_PARTNER_REQUIRED/);
     await assert.rejects(create({ ...visit, technician_id: foreignTechnician }), /partner_private_visits_technician_fk/);
     assert.equal((await db.query("select id from public.partner_private_clients")).rows.length, 0);
+    await assert.rejects(create({ ...visit, service_category: "forged" }), /check constraint/);
     await create(visit);
     await create(visit);
+    assert.equal((await db.query<{ service_category: string }>("select service_category from public.partner_private_visits where id=$1", [visit.id])).rows[0].service_category, "installation");
     assert.equal((await db.query("select id from public.partner_private_visits")).rows.length, 1);
     await db.query("delete from public.partner_private_visits where partner_id=$1 and id=$2", [partner, visit.id]);
     await assert.rejects(create(visit), /APPOINTMENT_CHANGED/);

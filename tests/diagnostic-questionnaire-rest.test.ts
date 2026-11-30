@@ -25,7 +25,7 @@ test("draft APIs, actual SQL submission and dossier/partner/PDF restitution pres
       const url = new URL(String(input)); assert.equal(url.origin, base, "No real network/email/payment call permitted");
       const body = init?.body ? JSON.parse(String(init.body)) : {};
       if (url.pathname === "/auth/v1/user") return Response.json({ id: ids.user, email: "questionnaire@example.invalid", email_confirmed_at: "2026-09-11" });
-      if (url.pathname.endsWith("/rpc/private_session_status")) return Response.json({ active: true });
+      if (url.pathname.endsWith("/rpc/private_session_status")) return Response.json({ account_space: "customer", active: true });
       if (url.pathname.endsWith("/rpc/consume_request_limit")) return Response.json(true);
       if (url.pathname.endsWith("/rpc/save_diagnostic_draft")) {
         const result = await db.query<{ value: any }>("select save_diagnostic_draft($1,$2,$3,$4,$5) as value", [body.p_id, body.p_user, body.p_version, body.p_step, JSON.stringify(body.p_payload)]);

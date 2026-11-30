@@ -3,6 +3,7 @@ import "./globals.css";
 import { PWARegister } from "@/components/PWARegister";
 import { SessionPrivacy } from "@/components/SessionPrivacy";
 import { ProfessionalAccountProvider } from "@/components/ProfessionalAccountLink";
+import { AccountSpaceProvider } from "@/components/AccountSpace";
 
 export const metadata: Metadata = {
   title: "SANISPA Diagnostic",
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="fr">
       <body>
         <PWARegister />
-        <SessionPrivacy><ProfessionalAccountProvider>{children}</ProfessionalAccountProvider></SessionPrivacy>
+        <SessionPrivacy><AccountSpaceProvider><ProfessionalAccountProvider>{children}</ProfessionalAccountProvider></AccountSpaceProvider></SessionPrivacy>
       </body>
     </html>
   );

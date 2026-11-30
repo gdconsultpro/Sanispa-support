@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ServiceCategories, useServiceCategory } from "@/components/ServiceCategories";
+import { serviceCategory, serviceCategories } from "@/lib/service-category";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
 import { PartnerClientFile } from "@/components/PartnerClientFile";
@@ -56,6 +58,7 @@ const workspaceLabels = { agenda: "Planning", map: "Carte", clients: "Clients", 
 
 export default function PartnerPlanningPage() {
   const router = useRouter();
+  const category = useServiceCategory();
   const [view, setView] = useState<"agenda" | "map" | "clients" | "stock">("agenda");
   const [period, setPeriod] = useState<PlannerPeriod>("day");
   const [workStatus, setWorkStatus] = useState<WorkFilterStatus>("all");
@@ -484,7 +487,7 @@ export default function PartnerPlanningPage() {
             throw new Error("L’heure de fin doit être après l’heure de début.");
         }
         const id = editor.booking?.id ?? editor.id;
-        const visit = { id, title: value("intervention_type"), description: value("description"),
+        const visit = { id, service_category: value("service_category"), title: value("intervention_type"), description: value("description"),
           starts_at: start?.toISOString() ?? null, ends_at: end?.toISOString() ?? null, technician_id: value("technician_id") || null };
         const payload = editor.type === "client" ? { action: "createVisitWithClient", client: contact(), visit }
           : { action: "saveVisit", client_id: editor.client.id, expected_at: editor.visit?.updated_at, ...visit,
@@ -525,7 +528,7 @@ export default function PartnerPlanningPage() {
 
   const workItems = useMemo(() => agenda ? workspaceWorkItems(agenda, Date.now()) : null, [agenda]);
   const workById = new Map(workItems?.map(item => [item.id, item]));
-  const visibleItems = workItems?.filter(item => matchesWorkFilters(item, workStatus, technician)) ?? [];
+  const visibleItems = workItems?.filter(item => serviceCategory(item.problemType) === category && matchesWorkFilters(item, workStatus, technician)) ?? [];
   const visibleIds = new Set(visibleItems.map(item => item.id));
   const agendaEntries = agenda ? [
     ...agenda.visits.map(visit => ({ ...visit, source: "private" as const })),
@@ -592,6 +595,7 @@ export default function PartnerPlanningPage() {
   return <AppShell compact>
     <PartnerNavigation current={workspaceLabels[view]}
       selection={day ? selection : undefined} onWorkspaceView={changeView} />
+    {(view === "agenda" || view === "map") && !editor ? <><ServiceCategories /><p className="mb-3 text-sm text-sanispa-steel">Les disponibilités tiennent compte de toutes les interventions, SAV et installation.</p></> : null}
     <h1 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl">{editingFromContact ? "Nouvelle intervention" : { agenda: "Mon planning", map: "Carte", clients: "Mes clients", stock: "Mon stock" }[view]}</h1>
 
     {view === "clients" && clientId ? <button type="button" disabled={saving} className={actionClass + " mb-3"} onClick={() => showClient(null)}>← Retour à mes clients</button> : null}
@@ -900,6 +904,7 @@ function PlannerEditor({ editor, day, team, durations, clientSpas, save, saving,
   const newContact = editor.type === "client" && Boolean(editor.booking);
   const addressNeeded = editor.type === "visit" && !visit && !hasCompletePartnerAddress(editor.client);
   const forVisit = editor.type === "visit" || newContact;
+  const category = useServiceCategory();
   const startsAt = visit?.starts_at ?? slot?.startsAt;
   const startingDay = startsAt ? plannerDate(new Date(startsAt)) : day;
   const [type, setType] = useState(visit?.title ?? defaultInterventionDurations[0].label);
@@ -936,6 +941,11 @@ function PlannerEditor({ editor, day, team, durations, clientSpas, save, saving,
           <PlannerField label="Quantité en stock" name="quantity" type="number" inputMode="numeric" min={0} max={1000000} step={1} defaultValue={editor.item?.quantity ?? 0} required />
         </> : null}
         {forVisit ? <>
+          <label className="text-sm font-bold">Catégorie de l’intervention
+            <select name="service_category" defaultValue={visit?.service_category ?? category} className={inputClass + " mt-1"}>
+              {serviceCategories.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
+          </label>
           {addressNeeded ? <PlannerClientAddressFields client={editor.client} completing /> : null}
           {editor.type === "visit" ? <VisitSpaField clientId={editor.client.id} knownSpas={clientSpas} selected={editor.spaId ?? visit?.spa_id} /> : null}
           <InterventionFields type={visit?.title} durations={durations} onType={value => {

@@ -1,14 +1,25 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { HttpError } from "./http";
 import { verifySessionToken } from "./session-auth";
-export async function getAuthenticatedUser(request: Request) {
+export async function getAuthenticatedSession(request: Request) {
     const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
     const supabase = getSupabaseAdmin();
     if (!token)
-        return { user: null, supabase };
+        return { user: null, supabase, accountSpace: undefined };
     const session = await verifySessionToken(token, supabase);
     const user = session?.user ?? null;
-    return { user, supabase };
+    return { user, supabase, accountSpace: session?.accountSpace };
+}
+export async function getAuthenticatedUser(request: Request) {
+    const context = await getAuthenticatedSession(request);
+    if (context.user && context.accountSpace && context.accountSpace !== "customer")
+        throw new HttpError(403, "Ce compte possède un espace professionnel ou administrateur. Utilisez votre compte particulier pour accéder à cet espace.", "ACCOUNT_SPACE_MISMATCH");
+    return context;
+}
+export async function requireAuthenticatedSession(request: Request) {
+    const context = await getAuthenticatedSession(request);
+    if (!context.user?.email) throw new HttpError(401, "Connectez-vous à votre compte.");
+    return { ...context, user: context.user };
 }
 export async function requireUser(request: Request) {
     const context = await getAuthenticatedUser(request);

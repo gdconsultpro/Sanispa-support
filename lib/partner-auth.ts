@@ -1,4 +1,4 @@
-import { getAuthenticatedUser } from "./client-auth";
+import { getAuthenticatedSession } from "./client-auth";
 import { HttpError } from "./http";
 import { needsPartnerPasswordChange } from "./partner-navigation";
 export type AuthenticatedPartner = {
@@ -6,8 +6,9 @@ export type AuthenticatedPartner = {
   verification_status?: "existing" | "pending" | "verified"; active: boolean; role: string; leads_paid: boolean;
 };
 export async function getAuthenticatedPartner(request: Request, options: { allowPasswordChange?: boolean } = {}) {
-  const { user, supabase } = await getAuthenticatedUser(request);
+  const { user, supabase, accountSpace } = await getAuthenticatedSession(request);
   if (!user) return { user: null, partner: null, supabase, passwordChangeRequired: false, technicianId: null as string | null };
+  if (accountSpace === "admin") throw new HttpError(403, "Ce compte est réservé à l’administration. Utilisez votre compte professionnel.", "ACCOUNT_SPACE_MISMATCH");
   const { data, error } = await supabase.from("partner_users")
     .select("role, active, technician_id, partners!inner(id, company_name, contact_name, email, active, leads_paid, verification_status)")
     .eq("user_id", user.id);
@@ -55,7 +56,7 @@ export async function requirePartnerPlanningOwner(request: Request) {
 }
 
 export async function hasPartnerAppointment(
-  supabase: Awaited<ReturnType<typeof getAuthenticatedUser>>["supabase"],
+  supabase: Awaited<ReturnType<typeof getAuthenticatedSession>>["supabase"],
   partnerId: string,
   diagnosticId: string,
   technicianId: string | null,

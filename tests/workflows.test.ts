@@ -198,6 +198,35 @@ test("submitting a breakdown fills empty profile details and preserves existing 
     await db.close();
   }
 });
+
+test("installation access videos remain private and are attached to the submitted installation dossier", async () => {
+  const db = await database();
+  try {
+    const installation = { ...payload, problemType: "installation", choice: "intervention",
+      answers: { installation_service: "Installation et mise en service", installation_access: "De plain-pied",
+        installation_access_details: "Portail et accès décrits", installation_base: "Oui" },
+      photos: { installation_gate: "fixture", installation_place: "fixture" } };
+    await db.query("select save_diagnostic_draft($1,$2,0,'/resume',$3)", [id, user, JSON.stringify(installation)]);
+    const path = `${user}/${id}/access.mp4`;
+    const media = (await db.query<{ id: string }>("insert into moving_media_uploads(draft_id,user_id,slot,storage_path,file_name,mime_type,file_size) values($1,$2,0,$3,'access.mp4','video/mp4',512) returning id", [id, user, path])).rows[0].id;
+    await assert.rejects(db.query("select complete_moving_media_upload($1,$2)", [media, other]), /MEDIA_NOT_FOUND/);
+    await db.exec("set role authenticated");
+    await assert.rejects(db.query("select complete_moving_media_upload($1,$2)", [media, user]), /permission denied/);
+    await db.exec("set role service_role");
+    await db.query("select complete_moving_media_upload($1,$2)", [media, user]);
+    await db.query("select complete_moving_media_upload($1,$2)", [media, user]);
+    const before = (await db.query<{ diagnostic_id: string | null; document_type: string }>("select diagnostic_id,document_type from client_documents where id=$1 and user_id=$2", [media, user])).rows[0];
+    assert.equal(before.diagnostic_id, null);
+    assert.match(before.document_type, /Installation/);
+    await db.exec("reset role");
+    await db.query("select submit_diagnostic($1,$2,1,'67','{}','[]','[]','[]')", [id, user]);
+    const after = (await db.query<{ diagnostic_id: string; storage_bucket: string }>("select diagnostic_id,storage_bucket from client_documents where id=$1 and user_id=$2", [media, user])).rows[0];
+    assert.equal(after.diagnostic_id, id);
+    assert.equal(after.storage_bucket, "moving-videos");
+    assert.equal((await db.query("select id from client_documents where id=$1", [media])).rows.length, 1);
+    assert.equal((await db.query<{ problem_type: string }>("select problem_type from diagnostics where id=$1", [id])).rows[0].problem_type, "installation");
+  } finally { await db.close(); }
+});
 test("draft ownership, cross-device conflict, submission transaction and duplicate retry", async () => {
   const db = await database();
   try {
@@ -464,12 +493,14 @@ test("administrator membership, MFA and revoked sessions are enforced in the dat
     assert.deepEqual(await state(), {
       active: true,
       is_admin: false,
+      account_space: "customer",
       mfa_verified: false,
     });
     await db.query("insert into admin_users(user_id) values($1)", [user]);
     assert.deepEqual(await state(), {
       active: true,
       is_admin: true,
+      account_space: "admin",
       mfa_verified: false,
     });
     await db.query(
@@ -483,6 +514,7 @@ test("administrator membership, MFA and revoked sessions are enforced in the dat
     assert.deepEqual(await state(), {
       active: true,
       is_admin: true,
+      account_space: "admin",
       mfa_verified: true,
     });
     await db.query("update admin_users set active=false where user_id=$1", [

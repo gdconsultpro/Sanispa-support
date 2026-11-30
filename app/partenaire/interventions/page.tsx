@@ -10,6 +10,8 @@ import { PartnerNavigation } from "@/components/PartnerNavigation";
 import { PartnerVisitDelete } from "@/components/PartnerVisitDelete";
 import { PartnerVisitUnplan } from "@/components/PartnerVisitUnplan";
 import { PartnerWorkspaceFilters } from "@/components/PartnerWorkspaceFilters";
+import { ServiceCategories, useServiceCategory } from "@/components/ServiceCategories";
+import { serviceCategory } from "@/lib/service-category";
 import { partnerAuthError } from "@/lib/partner-browser";
 import { partnerNewVisitPath, plannerDate, plannerRange, plannerTime, type PlannerMapIntervention } from "@/lib/partner-planner";
 import { plannerRequest } from "@/lib/partner-planner-browser";
@@ -28,6 +30,7 @@ export default function InterventionsPage() {
 }
 
 function TeamInterventions() {
+  const category=useServiceCategory();
   const [selection, setSelection] = useState<WorkspaceSelection | null>(null);
   const [data, setData] = useState<PartnerWorkspaceData | null>(null);
   const [search, setSearch] = useState("");
@@ -85,7 +88,7 @@ function TeamInterventions() {
 
   const items = useMemo(() => data ? workspaceWorkItems(data, Date.now()) : [], [data]);
   const terms = searchable(search.trim()).split(/\s+/).filter(Boolean);
-  const visible = selection ? items.filter(item => matchesWorkFilters(item, selection.status, selection.technician) && terms.every(term =>
+  const visible = selection ? items.filter(item => serviceCategory(item.problemType) === category && matchesWorkFilters(item, selection.status, selection.technician) && terms.every(term =>
     searchable([item.title, item.reference, item.address, item.description].filter(Boolean).join(" ")).includes(term))) : [];
 
   return <AppShell compact>
@@ -94,6 +97,7 @@ function TeamInterventions() {
       <h1 className="text-3xl font-bold">Mes interventions</h1>
       <ButtonLink href={partnerNewVisitPath}>Nouvelle intervention</ButtonLink>
     </div>
+    <ServiceCategories />
     <section className="mt-4 min-w-0 rounded-2xl border border-sanispa-line bg-white p-4 sm:p-5" aria-label="Liste des interventions">
       {selection ? <PartnerWorkspaceFilters selection={selection} team={data?.technicians ?? []} disabled={saving} onChange={changeSelection} /> : null}
       <label className="my-3 block text-sm font-bold">Rechercher une intervention
