@@ -13,6 +13,8 @@ export type FieldReport = {
   details?: FieldReportDetails | null;
   customerSigner?: string | null;
   pdfSentAt?: string | null;
+  correctionNote?: string;
+  customerComments?: string[];
 };
 export type FieldPhoto = { id: string; url: string; kind: FieldPhotoKind };
 export type PreviousFieldReport = Pick<FieldReport, "id" | "performed_at" | "findings" | "actions" | "next_steps" | "details"> & {

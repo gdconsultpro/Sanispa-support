@@ -234,7 +234,7 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const forMap = params.get("map") === "1";
     const withPending = forMap || params.get("queue") === "1";
-    const upcoming = forMap && params.get("scope") === "upcoming";
+    const upcoming = params.get("scope") === "upcoming";
     async function technicians() {
       const { data, error } = await supabase.from("partner_planning_technicians").select("id,name,active")
         .eq("partner_id", partner.id).order("name").order("id");
@@ -403,6 +403,11 @@ export async function GET(request: Request) {
         .or(`and(intervened_at.gte.${range.from},intervened_at.lt.${range.to}),and(intervened_at.is.null,status.in.(CLOSED,terminé),created_at.gte.${range.from},created_at.lt.${range.to})`)
         .order("created_at", { ascending: false }).order("id").range(from, to)) : null,
     ]);
+    const claims = withPending ? await supabase.from("partner_work_claims").select("work_id,technician_id").eq("partner_id",partner.id).eq("source","sanispa") : null;
+    if(claims?.error) throw claims.error;
+    for (const dossier of waitingSanispa ?? []) {
+      Object.assign(dossier,{technician_id:claims?.data?.find(claim=>claim.work_id===dossier.id)?.technician_id ?? null});
+    }
     if (forMap) {
       const visits = privateVisits as unknown as PrivatePartnerVisit[];
       const sanispa = sanispaVisits as unknown as SanispaPartnerVisit[];

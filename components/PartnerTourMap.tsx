@@ -8,7 +8,7 @@ import { PartnerDrivingTour, type ApplyDrivingTour, type LoadDrivingTour } from 
 import { fillPlannerSlot, PartnerSlotSuggestions } from "@/components/PartnerSlotSuggestions";
 import { PartnerVisitUnplan } from "@/components/PartnerVisitUnplan";
 import { sanispaSchedulingType, schedulingDuration, type InterventionDuration } from "@/lib/partner-availability";
-import { nearbyPendingVisits, partnerDirections, plannerDate, plannerTime, suggestedTourStart,
+import { matchesPlannerMapFilters, nearbyPendingVisits, partnerDirections, plannerDate, plannerTime, suggestedTourStart,
   type PartnerMapPoint, type PendingPrivatePartnerVisit, type PlannerMapIntervention, type PlannerTechnician,
   type PlannerPeriod, type PrivatePartnerClient, type PrivatePartnerVisit, type TourBooking } from "@/lib/partner-planner";
 import { matchesWorkFilters, workItemPath, workStatusLabels, type WorkFilterStatus } from "@/lib/partner-workspace";
@@ -72,7 +72,7 @@ export function PartnerTourMap({ items, team, durations, period, scope, busy, on
     ? displayItems?.find(item => item.id === selected.id && item.workStatus === "scheduled" && item.startsAt && item.endsAt) : undefined;
   const { entries, points } = useMemo(() => {
     const names = new Map(visibleTeam.map(member => [member.id, member.name]));
-    const entries = (displayItems ?? []).filter(item => matchesWorkFilters(item, status, technician)).map(item => {
+    const entries = (displayItems ?? []).filter(item => matchesPlannerMapFilters(item, status === "pending" ? "pending" : status === "scheduled" ? "scheduled" : "all", technician)).map(item => {
       const time = item.startsAt ? plannerTime(item.startsAt) : item.workStatus === "pending" ? "Sans date" : "";
       const day = item.activityAt && period !== "day"
         ? new Date(item.activityAt).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })

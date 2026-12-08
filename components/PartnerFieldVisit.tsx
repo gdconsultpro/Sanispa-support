@@ -1,4 +1,6 @@
 "use client";
+import { PartnerReportReview } from "./PartnerReportReview";
+import { readPhotoDraft, writePhotoDraft } from "@/lib/partner-photo-draft";
 
 import { PartnerCaseFollowup } from "./PartnerCaseFollowup";
 
@@ -84,6 +86,9 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
       const restored = draftOnDevice(draftKey.current, result.reports, result.session?.started_at);
       setDraft(restored);
       if (restored.id) setDraftNote("Brouillon retrouvé sur cet appareil.");
+      const stored=await readPhotoDraft(draftKey.current).catch(()=>[]);
+      if(!signal.aborted){setPendingPhotos(stored.filter(photo=>!result.photos.some(saved=>saved.id===photo.id)));}
+
     }
     return result;
   }, [base, id, source]);
@@ -113,7 +118,7 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
     setDraft(next);
     try {
       localStorage.setItem(draftKey.current, JSON.stringify(next));
-      setDraftNote("Brouillon enregistré sur cet appareil.");
+      setDraftNote(navigator.onLine ? "Brouillon enregistré sur cet appareil." : "Hors connexion · brouillon conservé ici, envoi en attente.");
     } catch { setDraftNote("Gardez la page ouverte pour conserver cette saisie."); }
   }
 
@@ -144,15 +149,22 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
   function photoUrl(session: string, photo: string, kind: FieldPhotoKind = "extra") {
     return base + "?" + new URLSearchParams({ session, photo, kind });
   }
+  function rememberPhotos(photos: typeof pendingPhotos){
+    setPendingPhotos(photos);
+    void writePhotoDraft(draftKey.current,photos).then(()=>setDraftNote(photos.length?"Photos conservées sur cet appareil · envoi en attente.":"Brouillon enregistré sur cet appareil.")).catch(()=>setDraftNote("Stockage indisponible : gardez cette page ouverte pour conserver les photos."));
+  }
   function uploadPhotos() {
     const session = data?.session;
     if (!session || !pendingPhotos.length) return;
     void action(async () => {
+      const uploaded:string[]=[];
       for (const { id, file, kind } of pendingPhotos) {
         const encoded = await compressPhoto(file);
         const blob = await (await fetch(encoded)).blob();
         if (!await plannerRequest(photoUrl(session.id, id, kind), { photo: blob })) return null;
-        setPendingPhotos(current => current.filter(photo => photo.id !== id));
+        const remaining=pendingPhotos.filter(photo => photo.id !== id && !uploaded.includes(photo.id));
+        uploaded.push(id);
+        rememberPhotos(remaining);
       }
       return true;
     }, "Photos enregistrées.");
@@ -227,7 +239,7 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
     const selected = Array.from(files ?? []).slice(0, Math.max(0, count));
     if (selected.length) {
       setFormError("");
-      setPendingPhotos(current => [...current, ...selected.map(file => ({ id: crypto.randomUUID(), file, kind }))]);
+      rememberPhotos([...pendingPhotos, ...selected.map(file => ({ id: crypto.randomUUID(), file, kind }))]);
     }
   }
   const [fieldTab, setFieldTab] = useState<"description" | "report" | "parts">("description");
@@ -283,7 +295,7 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
         {data.description ? <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-sanispa-ice p-3 text-sm">{data.description}</p> : null}
       </section>
 
-      <PartnerCaseFollowup source={source} id={id} />
+      <details className="border border-sanispa-line bg-white p-4"><summary className="focus-ring min-h-11 cursor-pointer font-bold">Suivi du dossier et pièces à prévoir</summary><PartnerCaseFollowup source={source} id={id} /></details>
 
       {data.previousReport ? <section className={card} aria-labelledby="previous-report">
         <h2 id="previous-report" className="text-lg font-bold">Compte rendu précédent</h2>
@@ -315,7 +327,7 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
       {data.unplannedAppointments?.length ? <section className={card}>
         <h2 className="text-lg font-bold">Historique des créneaux</h2>
         <ul className="mt-2 space-y-2 text-sm">{data.unplannedAppointments.map(change => <li key={change.unplanned_at}>
-          <p className="font-bold">{dateLabel.formatRange(new Date(change.starts_at), new Date(change.ends_at))}</p>
+          <p className="font-bold">{change.starts_at && change.ends_at ? dateLabel.formatRange(new Date(change.starts_at), new Date(change.ends_at)) : "Remise à disposition avant planification"}</p>
           <p className="break-words">{appointmentUnplanLabel(change)}</p>
         </li>)}</ul>
       </section> : null}
@@ -362,13 +374,15 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
           </div>
           {pendingPhotos.length ? <div>
             <ul className="text-sm">{pendingPhotos.map(({ id, file, kind }) => <li key={id} className="flex items-center gap-3 break-all">
-              {fieldPhotoLabels[kind]} · {file.name}<button type="button" className={link} disabled={busy} onClick={() => setPendingPhotos(current => current.filter(photo => photo.id !== id))}>Retirer de la sélection</button>
+              {fieldPhotoLabels[kind]} · {file.name}<button type="button" className={link} disabled={busy} onClick={() => rememberPhotos(pendingPhotos.filter(photo => photo.id !== id))}>Retirer de la sélection</button>
             </li>)}</ul>
             <Button type="button" variant="secondary" onClick={uploadPhotos} disabled={busy}>Enregistrer les photos sélectionnées</Button>
           </div> : null}
         </> : null}
+        {canManage && data.photos.length ? <Button type="button" variant="secondary" disabled={downloading!==null} onClick={async()=>{setDownloading("photos");try{const blob=await plannerDownload(base+"?photos=zip");if(blob)downloadBlob(blob,"photos-intervention.zip");}catch(cause){setError(partnerAuthError(cause));}finally{setDownloading(null);}}}>Télécharger toutes les photos (ZIP)</Button> : null}
         {data.photos.length ? <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">{data.photos.map((photo, index) => <li key={photo.id}>
           <FieldPhotoPreview url={photo.url} label={`Photo d’intervention ${index + 1}`} />
+          {canManage ? <button type="button" className={link} onClick={()=>void plannerDownload(photo.url).then(blob=>{if(blob)downloadBlob(blob,photo.kind+"-"+photo.id+".jpg");}).catch(cause=>setError(partnerAuthError(cause)))}>Télécharger la photo {index+1}</button> : null}
           <p className="mt-1 text-xs font-semibold">{fieldPhotoLabels[photo.kind]}</p>
           {draftOpen && session ? <button type="button" className={link} disabled={busy} onClick={() =>
             void action(() => plannerRequest(photoUrl(session.id, photo.id), { method: "DELETE" }), "Photo retirée.")}>Retirer la photo {index + 1}</button> : null}
@@ -440,6 +454,7 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
         </form> : null}
         {data.reports.map(report => <article key={report.id} className="mt-3 rounded-xl border border-sanispa-line p-3">
           <FieldReportDetails report={report} />
+          {canManage ? <PartnerReportReview base={base} report={report}/> : null}
           {report.customerSigner ? <p className="mt-3 text-sm font-bold">Signé sur place par {report.customerSigner}</p> : null}
           {source === "sanispa" ? <p className="mt-3 text-sm font-bold">{report.client_validated_at ? "Validé par le client" : "En attente de validation par le client"}</p> : null}
           {source === "private" && data.workStatus === "validated" ? <p className="mt-3 text-sm font-bold">Compte rendu validé</p> : null}

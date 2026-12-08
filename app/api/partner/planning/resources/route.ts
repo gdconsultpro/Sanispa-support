@@ -42,12 +42,14 @@ export async function GET(request: Request) {
       return NextResponse.json({ slots: result.data ?? [] }, { headers });
     }
 
+    const windowRange=params.has("from")||params.has("to") ? z.object({from:timestamp,to:timestamp}).parse({from:params.get("from"),to:params.get("to")}) : null;
+    if(windowRange && !(Date.parse(windowRange.to)>Date.parse(windowRange.from) && Date.parse(windowRange.to)-Date.parse(windowRange.from)<=32*86400000))throw new HttpError(400,"Choisissez une période valide.");
+    const absenceQuery=supabase.from("partner_technician_absences").select("technician_id,id,starts_at,ends_at,label").eq("partner_id",partner.id);
     const [types, team, schedules, absences] = await Promise.all([
       supabase.from("partner_intervention_durations").select("label,duration_minutes").eq("partner_id", partner.id).order("label"),
       supabase.from("partner_planning_technicians").select("id,name").eq("partner_id", partner.id).eq("active",true).order("name").order("id"),
       supabase.from("partner_technician_workweeks").select("technician_id,hours").eq("partner_id", partner.id),
-      supabase.from("partner_technician_absences").select("technician_id,id,starts_at,ends_at,label").eq("partner_id", partner.id)
-        .gt("ends_at", new Date().toISOString()).order("starts_at").order("id"),
+      (windowRange ? absenceQuery.lt("starts_at",windowRange.to).gt("ends_at",windowRange.from) : absenceQuery.gt("ends_at",new Date().toISOString())).order("starts_at").order("id"),
     ]);
     for (const result of [types, team, schedules, absences]) if (result.error) throw result.error;
     const hoursByTechnician = new Map<string, WeeklyHours[]>(schedules.data!.map(row => [row.technician_id, row.hours]));

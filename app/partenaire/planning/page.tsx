@@ -14,13 +14,11 @@ import { PartnerSpaOptions } from "@/components/PartnerClientSpas";
 import { PartnerAppointments } from "@/components/PartnerAppointments";
 import { useProfessionalAccount } from "@/components/ProfessionalAccountLink";
 import { PartnerNavigation } from "@/components/PartnerNavigation";
-import { PartnerPlanningResources } from "@/components/PartnerPlanningResources";
 import { PartnerScheduleGrid, PlannerTechnicianSelect } from "@/components/PartnerScheduleGrid";
 import { fillPlannerSlot, PartnerSlotSuggestions } from "@/components/PartnerSlotSuggestions";
 import { PartnerStockImport } from "@/components/PartnerStockImport";
 import { PartnerStockHistory } from "@/components/PartnerStockHistory";
 import { usePartnerLiveRefresh } from "@/components/usePartnerLiveRefresh";
-import { PartnerTeamAssignment } from "@/components/PartnerTeamAssignment";
 import { PartnerTourMap } from "@/components/PartnerTourMap";
 import { PartnerVisitDelete } from "@/components/PartnerVisitDelete";
 import { PartnerVisitUnplan } from "@/components/PartnerVisitUnplan";
@@ -112,7 +110,9 @@ function PartnerTeamPlanningPage() {
   const selection = { day, period, status: workStatus, technician };
   useEffect(() => {
     const controller = new AbortController();
-    void plannerRequest(planningResourcesPath, { signal: controller.signal }).then(result => {
+    if(!day)return;
+    const range=plannerRange(day,period);
+    void plannerRequest(planningResourcesPath+"?"+new URLSearchParams({from:range.from.toISOString(),to:range.to.toISOString()}), { signal: controller.signal }).then(result => {
       if (result && !controller.signal.aborted) {
         setResources(result);
         setResourceError("");
@@ -121,7 +121,7 @@ function PartnerTeamPlanningPage() {
       if (!controller.signal.aborted) setResourceError(partnerAuthError(cause));
     });
     return () => controller.abort();
-  }, [resourceRevision]);
+  }, [resourceRevision,day,period,revision]);
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
     const initial = readWorkspaceSelection(window.location.search);
@@ -540,7 +540,7 @@ function PartnerTeamPlanningPage() {
 
   const workItems = useMemo(() => agenda ? workspaceWorkItems(agenda, Date.now()) : null, [agenda]);
   const workById = new Map(workItems?.map(item => [item.id, item]));
-  const visibleItems = workItems?.filter(item => (view === "agenda" ? matchesPlanningService(item.problemType, planningCategory) : serviceCategory(item.problemType) === category) && matchesWorkFilters(item, workStatus, technician)) ?? [];
+  const visibleItems = workItems?.filter(item => matchesPlanningService(item.problemType, planningCategory) && matchesWorkFilters(item, workStatus, technician)) ?? [];
   const visibleIds = new Set(visibleItems.map(item => item.id));
   const agendaEntries = agenda ? [
     ...agenda.visits.map(visit => ({ ...visit, source: "private" as const })),
@@ -572,7 +572,7 @@ function PartnerTeamPlanningPage() {
       maintenanceDueOn: visit.maintenance_due_on,
     })),
     ...(agenda?.pendingDossiers ?? []).map(dossier => ({
-      id: dossier.id, source: "sanispa" as const, expectedAt: null, technicianId: null,
+      id: dossier.id, source: "sanispa" as const, expectedAt: null, technicianId: dossier.technician_id ?? null,
       title: problemLabel(dossier.problem_type), customer: dossier.customer?.name || "Client", address: dossier.customer?.address ?? "",
       reference: dossier.public_reference, description: dossier.preview_description,
       durationMinutes: schedulingDuration(sanispaSchedulingType(dossier.problem_type), durations),
@@ -607,7 +607,7 @@ function PartnerTeamPlanningPage() {
   return <AppShell compact>
     <PartnerNavigation current={workspaceLabels[view]}
       selection={day ? selection : undefined} onWorkspaceView={changeView} />
-    {(view === "agenda" || view === "map") && !editor ? <>{view === "agenda" ? <PlanningServiceCategories category={planningCategory} onChange={setPlanningCategory} /> : <ServiceCategories />}<p className="mb-3 text-sm text-sanispa-steel">Les disponibilités tiennent compte de toutes les interventions, SAV et installation.</p></> : null}
+    {(view === "agenda" || view === "map") && !editor ? <><PlanningServiceCategories category={planningCategory} onChange={setPlanningCategory} /><p className="mb-3 text-sm text-sanispa-steel">Les disponibilités tiennent compte de toutes les interventions, SAV et installation.</p></> : null}
     <h1 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl">{editingFromContact ? "Nouvelle intervention" : { agenda: "Mon planning", map: "Carte", clients: "Mes clients", stock: "Mon stock" }[view]}</h1>
 
     {view === "clients" && clientId ? <button type="button" disabled={saving} className={actionClass + " mb-3"} onClick={() => showClient(null)}>← Retour à mes clients</button> : null}
@@ -745,14 +745,18 @@ function PartnerTeamPlanningPage() {
         <h2 className="text-xl font-bold">{view === "map" ? "Carte des interventions" : period === "day" ? "Interventions du jour" : period === "week" ? "Interventions de la semaine" : "Calendrier du mois"}</h2>
         <Button type="button" disabled={saving} className="!rounded-lg" onClick={() => edit({ type: "pickClient", id: crypto.randomUUID() })}>Nouvelle intervention</Button>
       </div>
-      <PartnerWorkspaceFilters selection={selection} team={team} disabled={saving} onChange={updateSelection} />
-      {view === "agenda" ? <PartnerPlanningResources resources={resources} error={resourceError} onChange={() => setResourceRevision(current => current + 1)} /> : null}
-      {view === "agenda" && resources?.canManage ? <p className="my-3 text-sm text-sanispa-steel">Confirmation client : envoi automatique 48 h avant, ou dès l’ajout si le rendez-vous est à moins de 48 h et qu’un e-mail est renseigné. Après une confirmation déjà envoyée, prévenez vous-même le client en cas de changement ou d’annulation.</p> : null}
-      {view === "agenda" && resources?.canManage ? <PartnerTeamAssignment refresh={resourceRevision} /> : null}
+      {resourceError ? <p role="alert" className="my-2 text-sm text-amber-900">Les indisponibilités sont temporairement indisponibles. {resourceError}</p> : null}
+      <div className="office-toolbar"><Link href="/partenaire/planning" className={actionClass}>Planning</Link><Link href="/partenaire/planning?view=carte" className={actionClass}>Carte des interventions</Link></div>
+      <PartnerWorkspaceFilters map={view === "map"} selection={selection} team={team} disabled={saving} onChange={updateSelection} />
+
       {view === "agenda" && period !== "month" && agenda?.pendingVisits ? <PartnerScheduleGrid key={[day, period, workStatus, technician].join(":")} day={day} period={period} appointments={appointments}
         occupied={allAppointments} technicianFilter={technician} showQueue={workStatus === "all" || workStatus === "pending"} queue={queue}
-        initialAppointment={appointmentToOpen} team={team} busy={saving} error={gridError} onMove={moveFromGrid}
-        onSchedule={scheduleFromGrid} onUnplan={unplanAppointment} onWeekChange={day => updateSelection({ day })}
+        initialAppointment={appointmentToOpen} absences={resources?.team.flatMap(member=>member.absences.map(absence=>({...absence,technician_id:member.id}))) ?? []} team={team} busy={saving} error={gridError} onMove={moveFromGrid}
+        onSchedule={scheduleFromGrid} onUnplan={unplanAppointment} onDelete={async item => {
+          const visit = [...(agenda?.visits ?? []), ...(agenda?.pendingVisits ?? [])].find(visit => visit.id === item.id);
+          if (!visit) throw new Error("Rechargez le planning pour retrouver cette intervention.");
+          await removeVisit(visit);
+        }} onWeekChange={day => updateSelection({ day })}
         onCreate={slot => edit({ type: "pickClient", id: crypto.randomUUID(), slot })}
         onAdd={async (id, name) => {
           const saved = await saveFromGrid({ action: "addTechnician", id, name }, "Technicien ajouté au planning.");
@@ -760,7 +764,7 @@ function PartnerTeamPlanningPage() {
           return saved;
         }} /> : null}
       {view === "map" ? <>
-        <PartnerTourMap items={workItems} team={team} durations={durations} period={period} scope={day} busy={saving} onBook={saveTourVisit} loadRoute={loadDrivingTour}
+        <PartnerTourMap items={workItems?.filter(item => matchesPlanningService(item.problemType, planningCategory)) ?? null} team={team} durations={durations} period={period} scope={day} busy={saving} onBook={saveTourVisit} loadRoute={loadDrivingTour}
           applyTour={applyDrivingTour} reloadTour={() => setRevision(current => current + 1)} onNextAppointment={goToNextAppointment}
           status={workStatus} technician={technician} highlightId={mapVisitId}
           onVisit={visit => edit({ type: "visit", id: visit.id, client: visit.client, visit })}
@@ -787,7 +791,7 @@ function PartnerTeamPlanningPage() {
           })}
         </div>
       </> : null}
-      {view === "agenda" && !month && entries?.length ? <ul className="divide-y divide-sanispa-line" aria-label="Interventions avec créneau">
+      {view === "agenda" && !month && entries?.length ? <details className="mt-4"><summary className="focus-ring cursor-pointer min-h-11 font-bold">Afficher la liste des rendez-vous</summary><ul className="divide-y divide-sanispa-line" aria-label="Interventions avec créneau">
         {entries.map((entry, index) => <li className="py-3" key={entry.source + (entry.source === "private" ? entry.id : entry.diagnostic_id)}>
           {view === "agenda" && period === "week" ? <p className="mb-1 text-sm font-bold capitalize">{new Date(entry.starts_at).toLocaleDateString("fr-FR", { dateStyle: "full" })}</p> : null}
           <p className="text-sm font-bold">{plannerTime(entry.starts_at)} – {plannerTime(entry.ends_at)}</p>
@@ -822,7 +826,7 @@ function PartnerTeamPlanningPage() {
             </div>
           </>}
         </li>)}
-      </ul> : view === "agenda" && !month && entries ? <p>Aucune intervention prévue sur cette période.</p> : null}
+      </ul></details> : view === "agenda" && !month && entries ? <p>Aucune intervention prévue sur cette période.</p> : null}
       {view === "agenda" && unslotted.length ? <section className="mt-5 border-t border-sanispa-line pt-4" aria-label="Interventions sans créneau">
         <h3 className="text-base font-bold">Interventions sans créneau dans la grille</h3>
         <ul className="mt-2 divide-y divide-sanispa-line">{unslotted.map(item => <li key={item.id} className="py-2">

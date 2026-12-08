@@ -1,17 +1,18 @@
 export type PartnerInterface = "admin" | "field";
 export const partnerAdminMenu = [
-  { label: "Planning de l’entreprise", href: "/partenaire/planning", icon: "calendar" },
+  { label: "Planning", href: "/partenaire/planning", icon: "calendar" },
   { label: "Interventions", href: "/partenaire/interventions", icon: "jobs" },
-  { label: "Dossiers et pièces", href: "/partenaire/suivi", icon: "parts" },
   { label: "Clients", href: "/partenaire/planning?view=clients", icon: "clients" },
-  { label: "Carte", href: "/partenaire/planning?view=carte", icon: "map" },
-  { label: "Nouvelles demandes", href: "/partenaire/leads", icon: "inbox" },
-  { label: "Mon compte et mon équipe", href: "/partenaire/compte", icon: "account" },
+] as const;
+export const partnerOfficeSections = [
+  { label: "Dossiers", href: "/partenaire/interventions" },
+  { label: "Pièces et relances", href: "/partenaire/suivi" },
+  { label: "Nouvelles demandes", href: "/partenaire/leads" },
 ] as const;
 export const partnerFieldMenu = [
   { label: "Aujourd’hui", href: "/terrain", icon: "today" },
   { label: "Mon planning", href: "/terrain/planning", icon: "calendar" },
-  { label: "Mes interventions", href: "/terrain/interventions", icon: "jobs" },
+  { label: "À planifier", href: "/terrain/a-planifier", icon: "inbox" },
   { label: "Mon compte", href: "/terrain/compte", icon: "account" },
 ] as const;
 export function partnerInterface(role: string, path = ""): PartnerInterface {
@@ -23,6 +24,7 @@ export function partnerScreenRedirect(role: string, path: string, search = "", h
   return path === "/terrain" || path.startsWith("/terrain/") ? null : toFieldPath(path + search + hash);
 }
 export function isTechnicianScreen(path: string, search = "") {
+  if (["/terrain/a-planifier", "/terrain/interventions/nouvelle"].includes(path)) return true;
   path = toOfficePath(path);
   const query = new URLSearchParams(search);
   if (path === "/partenaire/planning") return !["view", "modifier", "nouvelle"].some(key => query.has(key));
