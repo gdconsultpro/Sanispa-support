@@ -25,7 +25,6 @@ export async function GET(request: Request) {
     const selected = params.has("day") ? z.string().date().parse(params.get("day")) : today;
     const { day, from, to, days } = partnerCalendarRange(selected, view === "week" ? "week" : "today");
     const personal = partner.role !== "owner";
-    if (!personal && !calendar) throw new HttpError(400, "Utilisez le planning de l’équipe.");
     if (personal && !technicianId)
       return NextResponse.json({ day, scope: "unlinked", appointments: [] } satisfies PartnerDay, { headers });
     const scope = personal ? "personal" : "team";

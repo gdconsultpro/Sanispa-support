@@ -366,3 +366,20 @@ Espaces gestion et terrain séparés — 8 décembre 2026 :
 Contrôle de production après migration : démarrage flexible confirmé, contrôle
 d’affectation conservé, clôture fondée sur le départ réel. Exécution réservée au
 service serveur ; aucun nouvel avertissement de sécurité Supabase.
+
+Correction de l’accès terrain responsable — 8 décembre 2026 :
+- Le responsable peut désormais ouvrir /terrain et toutes ses rubriques sans
+  être renvoyé vers le back-office. Le chemin choisi détermine la présentation ;
+  le rôle vérifié en base conserve ses autorisations existantes.
+- La vue terrain du responsable affiche les interventions de son entreprise,
+  avec les noms des techniciens. Les liens de fiches et de planning restent dans
+  /terrain. Les listes À venir / Historique acceptent ce périmètre entreprise.
+- Un lien permet de basculer gestion / terrain. Le compte terrain et les fiches
+  ne réaffichent pas les réglages de gestion. Les techniciens restent limités à
+  leur propre ligne et ne gagnent aucun accès au back-office.
+- Aucune migration, aucune modification de compte, affectation ou rendez-vous.
+- Vérification : 11 tests ciblés réussis, typecheck, lint (deux avertissements
+  img antérieurs), compilation Next et parcours navigateur avec responsable
+  fictif. Vérifiés : /terrain reste ouvert, planning et fiches restent terrain,
+  À venir / Historique fonctionnent, compte simplifié et bascule volontaire
+  gestion -> terrain -> gestion. Les contrôles de technicien restent testés.

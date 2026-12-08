@@ -42,12 +42,12 @@ test('weekly API scopes both sources and absences to the live technician and Par
  const env={...process.env},old=globalThis.fetch;Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:'https://db.example.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture',NEXT_PUBLIC_APP_URL:'https://app.example.invalid'});
  const [user,session,company,line,id]=Array.from({length:5},()=>randomUUID());
  const token='e30.'+Buffer.from(JSON.stringify({sub:user,session_id:session,role:'authenticated',aal:'aal1',exp:Math.floor(Date.now()/1000)+600})).toString('base64url')+'.fixture';
- const queried:URL[]=[];let mutation:any=null;
+ const queried:URL[]=[];let mutation:any=null;let role="technician";
  globalThis.fetch=async(input,init)=>{
   const url=new URL(String(input)),body=JSON.parse(String(init?.body||'{}'));
   if(url.pathname==='/auth/v1/user')return Response.json({id:user,email:'tech@example.invalid',email_confirmed_at:new Date().toISOString(),app_metadata:{}});
   if(url.pathname.endsWith('/rpc/private_session_status'))return Response.json({account_space:'partner',active:true,is_admin:false});
-  if(url.pathname==='/rest/v1/partner_users')return Response.json([{active:true,role:'technician',technician_id:line,partners:{id:company,company_name:'Atelier Fictif',email:'owner@example.invalid',active:true,verification_status:'verified'}}]);
+  if(url.pathname==='/rest/v1/partner_users')return Response.json([{active:true,role,technician_id:role==='owner'?null:line,partners:{id:company,company_name:'Atelier Fictif',email:'owner@example.invalid',active:true,verification_status:'verified'}}]);
   if(url.pathname.endsWith('/rpc/consume_request_limit'))return Response.json(true);
   if(url.pathname.endsWith('/rpc/set_partner_personal_absence')){mutation=body;return Response.json(null);}
   queried.push(url);return Response.json([]);
@@ -62,5 +62,14 @@ test('weekly API scopes both sources and absences to the live technician and Par
   assert.equal((await call({...payload,technician_id:randomUUID()})).status,400);assert.equal(mutation,null);
   assert.equal((await call(payload,'https://foreign.example.invalid')).status,403);assert.equal(mutation,null);
   assert.equal((await call(payload)).status,200);assert.equal((mutation as any).p_actor,user);assert.equal((mutation as any).p_partner,company);assert.equal('p_technician' in (mutation as any),false);
+  role="owner";
+  for(const view of ["upcoming","history"]){
+    queried.length=0;
+    const response=await GET(new Request("https://app.example.invalid/api/partner/day?view="+view,{headers:auth}));
+    assert.equal(response.status,200);assert.equal((await response.json()).scope,"team");
+    const jobs=queried.filter(url=>["/rest/v1/partner_private_visits","/rest/v1/partner_appointments"].includes(url.pathname));
+    assert.equal(jobs.length,2);
+    for(const url of jobs){assert.equal(url.searchParams.get("partner_id"),"eq."+company);assert.equal(url.searchParams.has("technician_id"),false);}
+  }
  }finally{globalThis.fetch=old;for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);}
 });

@@ -3,22 +3,21 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ClipboardList, Users, Package, MapPin, Inbox, UserRound, Menu, X, Sun } from "lucide-react";
 import { AccountSignOut } from "./AccountSpace";
-import { partnerAdminMenu, partnerFieldMenu, isTechnicianScreen, toFieldPath } from "@/lib/partner-interface";
+import { partnerAdminMenu, partnerFieldMenu, partnerInterface, partnerScreenRedirect } from "@/lib/partner-interface";
 
 const icons = { calendar: CalendarDays, jobs: ClipboardList, clients: Users, parts: Package, map: MapPin, inbox: Inbox, account: UserRound, today: Sun };
 export function PartnerAppShell({ children, role, email, path }: { children: ReactNode; role: string; email?: string; path: string }) {
-  const field = role === "technician";
+  const field = partnerInterface(role, path) === "field";
   const dialog = useRef<HTMLDialogElement>(null);
   const [search, setSearch] = useState("");
-  const [allowed, setAllowed] = useState(!field && !path.startsWith("/terrain"));
+  const [allowed, setAllowed] = useState(() => partnerScreenRedirect(role, path) === null);
   useEffect(() => {
     const query = window.location.search;
     setSearch(query);
-    const terrain = path === "/terrain" || path.startsWith("/terrain/");
-    const accessible = field ? terrain && isTechnicianScreen(path, query) : !terrain;
-    setAllowed(accessible);
-    if (!accessible) window.location.replace(field ? isTechnicianScreen(path, query) ? toFieldPath(path + query + window.location.hash) : "/terrain" : "/partenaire/planning");
-  }, [path, field]);
+    const redirect = partnerScreenRedirect(role, path, query, window.location.hash);
+    setAllowed(redirect === null);
+    if (redirect) window.location.replace(redirect);
+  }, [path, role]);
   const items = field ? partnerFieldMenu : partnerAdminMenu;
   const current = items.find(item => {
     const [page, query] = item.href.split("?");
@@ -27,6 +26,7 @@ export function PartnerAppShell({ children, role, email, path }: { children: Rea
   function navigation(mobile = false) {
     return <nav aria-label={field ? "Navigation technicien terrain" : "Navigation partenaire administrateur"} className="partner-app-menu">
       {items.map(item => { const Icon=icons[item.icon]; return <a key={item.href} href={item.href} aria-current={current?.href === item.href ? "page" : undefined} onClick={() => { if(mobile) dialog.current?.close(); }}><Icon size={20} aria-hidden="true" /><span>{item.label}</span></a>; })}
+      {role === "owner" ? <a href={field ? "/partenaire/planning" : "/terrain"}>{field ? <CalendarDays size={20} aria-hidden="true"/> : <Sun size={20} aria-hidden="true"/>}<span>{field ? "Retour à la gestion" : "Ouvrir l’application terrain"}</span></a> : null}
     </nav>;
   }
   return <main className={`partner-app ${field ? "partner-app--field" : "partner-app--admin"}`} data-sanispa-interface={field ? "technician" : "partner-admin"}>

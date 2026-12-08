@@ -14,7 +14,14 @@ export const partnerFieldMenu = [
   { label: "Mes interventions", href: "/terrain/interventions", icon: "jobs" },
   { label: "Mon compte", href: "/terrain/compte", icon: "account" },
 ] as const;
-export function partnerInterface(role: string): PartnerInterface { return role === "technician" ? "field" : "admin"; }
+export function partnerInterface(role: string, path = ""): PartnerInterface {
+  return role === "technician" || path === "/terrain" || path.startsWith("/terrain/") ? "field" : "admin";
+}
+export function partnerScreenRedirect(role: string, path: string, search = "", hash = "") {
+  if (role !== "technician") return null;
+  if (!isTechnicianScreen(path, search)) return "/terrain";
+  return path === "/terrain" || path.startsWith("/terrain/") ? null : toFieldPath(path + search + hash);
+}
 export function isTechnicianScreen(path: string, search = "") {
   path = toOfficePath(path);
   const query = new URLSearchParams(search);

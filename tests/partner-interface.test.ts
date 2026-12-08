@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isTechnicianScreen, partnerAdminMenu, partnerFieldMenu } from "../lib/partner-interface";
+import { isTechnicianScreen, partnerAdminMenu, partnerFieldMenu, partnerInterface, partnerScreenRedirect } from "../lib/partner-interface";
 import { partnerLoginDestination } from "../lib/partner-navigation";
 import { requestedAccountSpace, mayOpenAccountSpace } from "../lib/account-space";
 import { fieldTemplate } from "../lib/partner-field-forms";
@@ -25,4 +25,18 @@ test("report category wins over the free-form job title and produces an installa
   assert.equal(fieldTemplate("private","Installation citée dans le titre","sav"),"sav");
   assert.equal(fieldTemplate("sanispa","installation"),"installation");
   assert.equal(fieldTemplate("sanispa","fuite"),"sav");
+});
+
+test("the owner can open every terrain screen without being sent back to management, while technician restrictions remain",()=>{
+  const visit="00000000-0000-4000-8000-000000000001";
+  for(const path of ["/terrain","/terrain/planning","/terrain/interventions","/terrain/compte","/terrain/interventions/privees/"+visit]){
+    assert.equal(partnerInterface("owner",path),"field");
+    assert.equal(partnerScreenRedirect("owner",path),null);
+    assert.equal(partnerScreenRedirect("technician",path),null);
+    assert.equal(partnerLoginDestination(path,"owner"),path);
+  }
+  assert.equal(partnerInterface("owner","/partenaire/planning"),"admin");
+  assert.equal(partnerScreenRedirect("owner","/partenaire/planning"),null);
+  assert.equal(partnerScreenRedirect("technician","/partenaire/planning"),"/terrain/planning");
+  assert.equal(partnerScreenRedirect("technician","/partenaire/planning","?view=clients"),"/terrain");
 });

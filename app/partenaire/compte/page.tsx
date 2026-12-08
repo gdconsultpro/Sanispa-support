@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink } from "@/components/Button";
@@ -35,6 +36,7 @@ const panel = "min-w-0 rounded-2xl border border-sanispa-line bg-white p-4 sm:p-
 const verification = { pending: "SIRET en cours de vérification", verified: "SIRET vérifié", existing: "Accès partenaire actif" } as const;
 
 export default function PartnerAccountPage() {
+  const terrain = usePathname().startsWith("/terrain");
   const [account, setAccount] = useState<Account | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -97,9 +99,10 @@ export default function PartnerAccountPage() {
   }
 
   const address = company ? [company.address, [company.postal_code, company.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
+  const canManage = Boolean(account?.canEdit && !terrain);
   return <AppShell compact>
     <PartnerNavigation current="Mon compte" />
-    <h1 className="text-3xl font-bold">{account && !account.canEdit ? "Mon compte technicien" : "Mon compte partenaire"}</h1>
+    <h1 className="text-3xl font-bold">{terrain ? "Mon compte terrain" : account && !account.canEdit ? "Mon compte technicien" : "Mon compte partenaire"}</h1>
     {!account && !error ? <p role="status" className="mt-4">Chargement de votre compte…</p> : null}
     {error ? <div className="my-4 rounded-xl bg-red-50 p-4">
       <p role="alert" className="text-red-800">{error}</p>
@@ -109,7 +112,7 @@ export default function PartnerAccountPage() {
       </div> : null}
     </div> : null}
     {company && account ? <div className="mt-5 grid gap-4 md:grid-cols-2">
-      {account.canEdit ? <section className={panel} aria-labelledby="partner-company">
+      {canManage ? <section className={panel} aria-labelledby="partner-company">
         <h2 id="partner-company" className="break-words text-xl font-bold">{company.company_name}</h2>
         <p className={`mt-2 inline-block rounded-md px-2 py-1 text-sm font-bold ${company.verification_status === "pending" ? "bg-amber-100 text-amber-900" : "bg-emerald-50 text-emerald-900"}`}>
           {verification[company.verification_status]}
@@ -138,7 +141,7 @@ export default function PartnerAccountPage() {
           <div className="min-w-0"><dt className="text-sm font-bold">Téléphone</dt><dd className="break-words">{company.phone || "Non renseigné"}</dd></div>
           <div className="min-w-0"><dt className="text-sm font-bold">E-mail de contact</dt><dd className="break-all">{company.email || "Non renseigné"}</dd></div>
         </dl>
-        {account.canEdit ? <div className="mt-4"><Button type="button" variant="secondary" onClick={() => {
+        {canManage ? <div className="mt-4"><Button type="button" variant="secondary" onClick={() => {
           setError("");
           setNotice("");
           setDetails({ address: company.address ?? "", postal_code: company.postal_code ?? "", city: company.city ?? "",
@@ -147,14 +150,14 @@ export default function PartnerAccountPage() {
         {notice ? <p role="status" className="mt-3 text-sm font-semibold">{notice}</p> : null}
         </>}
       </section>
-      : <section className={panel}><h2 className="text-xl font-bold">Mon entreprise</h2><p className="mt-3 font-bold">{company.company_name}</p><p className="mt-1 text-sm">Votre responsable gère vos affectations et votre accès au planning.</p>{company.phone ? <a className="mt-3 inline-flex min-h-11 items-center font-bold underline" href={"tel:"+company.phone.replace(/[^+\d]/g,"")}>Contacter mon entreprise</a> : null}</section>}
+      : <section className={panel}><h2 className="text-xl font-bold">Mon entreprise</h2><p className="mt-3 font-bold">{company.company_name}</p><p className="mt-1 text-sm">{account.canEdit ? "Vos réglages d’entreprise et d’équipe restent disponibles dans l’espace de gestion." : "Votre responsable gère vos affectations et votre accès au planning."}</p>{company.phone ? <a className="mt-3 inline-flex min-h-11 items-center font-bold underline" href={"tel:"+company.phone.replace(/[^+\d]/g,"")}>Contacter mon entreprise</a> : null}</section>}
       <section className={panel} aria-labelledby="partner-login-settings">
         <h2 id="partner-login-settings" className="text-xl font-bold">Connexion et accès</h2>
         <p className="mt-3 text-sm font-bold">E-mail de connexion</p>
         <p className="break-all">{account.loginEmail}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <ButtonLink variant="secondary" href={partnerPasswordPath(partnerAccountPath)}>Modifier mon mot de passe</ButtonLink>
-          {account.canEdit ? <ButtonLink variant="secondary" href="/partenaire/abonnement">Mon accès et la charte</ButtonLink> : null}
+          {canManage ? <ButtonLink variant="secondary" href="/partenaire/abonnement">Mon accès et la charte</ButtonLink> : null}
           <Button type="button" variant="ghost" disabled={signingOut} onClick={() => void signOut()}>
             {signingOut ? "Déconnexion…" : "Se déconnecter"}
           </Button>
@@ -163,13 +166,13 @@ export default function PartnerAccountPage() {
       <section className={panel + " md:col-span-2"} aria-labelledby="partner-tools">
         <h2 id="partner-tools" className="text-xl font-bold">Outils complémentaires</h2>
         <div className="mt-4 flex flex-wrap gap-3">
-          <ButtonLink variant="secondary" href="/partenaire/visio">Visio · Assistance technique</ButtonLink>
-          {account.canEdit ? <ButtonLink variant="secondary" href={partnerStockPath}>Stock · Pièces et équipements</ButtonLink> : null}
+          <ButtonLink variant="secondary" href={terrain ? "/terrain/visio" : "/partenaire/visio"}>Visio · Assistance technique</ButtonLink>
+          {canManage ? <ButtonLink variant="secondary" href={partnerStockPath}>Stock · Pièces et équipements</ButtonLink> : null}
         </div>
       </section>
     </div> : null}
     {account && !account.canEdit ? <div className="mt-4"><PartnerPushControl /></div> : null}
-    {account?.canEdit&&company?.verification_status!=="pending"?<PartnerTeamAssignment refresh={revision} manage/>:null}
-    {account?.canEdit&&company?.verification_status==="pending"?<p className="mt-4 text-sm">Vous pourrez gérer vos intervenants et leurs accès facultatifs ici après validation de votre entreprise.</p>:null}
+    {canManage&&company?.verification_status!=="pending"?<PartnerTeamAssignment refresh={revision} manage/>:null}
+    {canManage&&company?.verification_status==="pending"?<p className="mt-4 text-sm">Vous pourrez gérer vos intervenants et leurs accès facultatifs ici après validation de votre entreprise.</p>:null}
   </AppShell>;
 }
