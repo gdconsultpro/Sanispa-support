@@ -51,7 +51,7 @@ async function database() {
   for (const file of (await readdir("supabase/migrations")).sort()) {
     // Hosted pg_cron / pg_net infrastructure is verified on Supabase; PGlite
     // still executes all queue, authorization and delivery business migrations.
-    if(file === "20261208113243_appointment_notification_scheduler.sql") continue;
+    if(["20261208113243_appointment_notification_scheduler.sql", "20261208115454_signed_appointment_dispatch.sql"].includes(file)) continue;
     await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
   }
   await db.query(

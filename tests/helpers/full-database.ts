@@ -20,7 +20,7 @@ export async function fullDatabase() {
     // pg_cron / pg_net are hosted PostgreSQL infrastructure unavailable in PGlite.
     // The full business queue and delivery migrations are still executed here;
     // the hosted scheduler is verified directly on Supabase at deployment.
-    if (file === "20261208113243_appointment_notification_scheduler.sql") continue;
+    if (["20261208113243_appointment_notification_scheduler.sql", "20261208115454_signed_appointment_dispatch.sql"].includes(file)) continue;
     await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
   }
   await db.exec("update private.commercial_configuration set payments_paused=false");
