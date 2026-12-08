@@ -302,3 +302,10 @@ La compilation locale finale réussit, ainsi que les essais fictifs et les tests
 Attendre une validation explicite de l’utilisateur avant toute fusion/publication.
 La migration additive est déjà appliquée ; la version applicative en ligne reste
 celle de la PR 32, compatible avec cette migration. Aucun client réel modifié.
+
+Autorisation reçue le 8 décembre 2026 après information sur la recette en pause.
+PR 33 fusionnée : 4407839635bb0fb536f29f48bb9732a6dc63307b. Déploiement
+de production lancé ; vérifier son état READY et le domaine support.sani-spa.fr
+avant d’annoncer la mise en ligne. La recette reste en pause, sans changement des
+contrôles de publication. Les 269 tests et essais navigateur fictifs restent la
+validation fonctionnelle du lot ; aucun client réel modifié pendant ces essais.
