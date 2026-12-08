@@ -7,8 +7,8 @@ import { workFilterLabels, type WorkFilterStatus, type WorkspaceSelection } from
 const fieldClass = "focus-ring mt-1 min-h-11 w-full min-w-0 rounded-lg border border-sanispa-line bg-white px-2.5 py-2 text-base font-normal";
 const periods = { day: "Jour", week: "Semaine", month: "Mois" } satisfies Record<PlannerPeriod, string>;
 
-export function PartnerWorkspaceFilters({ selection, team, disabled, onChange }: {
-  selection: WorkspaceSelection; team: PlannerTechnician[]; disabled?: boolean;
+export function PartnerWorkspaceFilters({ selection, team, disabled, onChange, map = false }: {
+  map?: boolean; selection: WorkspaceSelection; team: PlannerTechnician[]; disabled?: boolean;
   onChange: (values: Partial<WorkspaceSelection>) => void;
 }) {
   const { day, period, status, technician } = selection;
@@ -41,11 +41,11 @@ export function PartnerWorkspaceFilters({ selection, team, disabled, onChange }:
         </label>
         <Button type="button" variant="secondary" aria-label="Période suivante" onClick={() => step(1)}>›</Button>
       </div>
-      <label className="min-w-0 text-sm font-bold">Statut
+      {map ? <div className="min-w-0" role="group" aria-label="Dossiers sur la carte">{([['pending','À planifier'],['scheduled','Planifiées'],['all','Tout']] as const).map(([value,label])=><Button key={value} type="button" variant={status===value?'primary':'secondary'} aria-pressed={status===value} onClick={()=>onChange({status:value})}>{label}</Button>)}</div> : <label className="min-w-0 text-sm font-bold">Statut
         <select value={status} className={fieldClass} onChange={event => onChange({ status: event.target.value as WorkFilterStatus })}>
           {Object.entries(workFilterLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
         </select>
-      </label>
+      </label>}
       <label className="min-w-0 text-sm font-bold">Technicien
         <select value={technician} className={fieldClass} onChange={event => onChange({ technician: event.target.value })}>
           <option value="all">Toute l’équipe</option>

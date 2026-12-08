@@ -38,9 +38,9 @@ export async function buildFieldReportPdf(supabase: ReturnType<typeof getSupabas
       return { bytes: new Uint8Array(await asset.data.arrayBuffer()), caption: fieldPhotoLabels[z.enum(fieldPhotoKinds).parse(photo.kind)] };
     })));
   }
-  const details: FieldReport["details"] = session.data?.report_details ?? report.details;
+  const details: FieldReport["details"] = report.correctionNote ? report.details : session.data?.report_details ?? report.details;
   return buildSummaryPdf([
-    "Intervention", ...(data.reference ? ["Numéro de dossier : " + data.reference] : []),
+    "Intervention", ...(report.correctionNote ? [report.correctionNote] : []), ...(data.reference ? ["Numéro de dossier : " + data.reference] : []),
     "Client : " + data.customerName,
     ...(data.address ? ["Adresse : " + data.address] : []),
     "Date : " + pdfDate.format(new Date(report.performed_at)),
@@ -53,10 +53,10 @@ export async function buildFieldReportPdf(supabase: ReturnType<typeof getSupabas
       "Constat sur place", report.findings,
       "Travaux et contrôles effectués", report.actions,
     ]),
-    "Suite à donner", report.next_steps,
+    "Suite à donner", report.next_steps, ...(report.customerComments?.length ? ["Commentaires destinés au client",...report.customerComments] : []),
   ], { field: {
     company: data.company, photos, issuedAt: report.submitted_at,
-    signature: session.data?.customer_signature
+    signature: !report.correctionNote && session.data?.customer_signature
       ? { ...customerSignature.parse(session.data.customer_signature), signedAt: pdfDate.format(new Date(session.data.submitted_at)) } : undefined,
   } });
 }

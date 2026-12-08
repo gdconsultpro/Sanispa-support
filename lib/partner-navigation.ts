@@ -16,6 +16,7 @@ export function partnerLoginDestination(next: string | null, role?: string) {
 /** Only known partner screens may be used as post-authentication destinations. */
 export function partnerReturnPath(value: string | null | undefined): string {
   if (!value) return "/partenaire";
+  if (["/terrain/a-planifier", "/terrain/interventions/nouvelle"].includes(value)) return value;
   if (value === "/terrain" || value.startsWith("/terrain/")) {
     const [path, search] = value.split("?");
     const canonical = toOfficePath(value);

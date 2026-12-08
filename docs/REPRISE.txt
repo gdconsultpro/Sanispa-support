@@ -383,3 +383,44 @@ Correction de l’accès terrain responsable — 8 décembre 2026 :
   fictif. Vérifiés : /terrain reste ouvert, planning et fiches restent terrain,
   À venir / Historique fonctionnent, compte simplifié et bascule volontaire
   gestion -> terrain -> gestion. Les contrôles de technicien restent testés.
+
+Parcours professionnels simplifiés — 8 décembre 2026 :
+- Gestion : trois entrées Planning / Interventions / Clients ; équipe, accès,
+  horaires et durées regroupés dans Mon compte. Carte accessible depuis Planning,
+  filtres À planifier / Planifiées / Tout fondés sur la présence d’un créneau.
+  SAV et installations réunis par défaut. Vue À venir chronologique toutes dates.
+- Au clic dans la grille ou le panier de gestion : fiche, replanification,
+  déplanification et suppression privée avec confirmation, client conservé.
+  Les actions impossibles sont expliquées. Les dossiers SANISPA restent conservés.
+  La liste alternative des rendez-vous est repliée ; absences visibles dans la grille.
+- Terrain : grandes cartes entièrement cliquables, jours sélectionnables,
+  entrée À planifier et création manuelle. Responsable libre de basculer entre
+  gestion et terrain ; techniciens limités à leurs droits de terrain.
+- Panier commun : réservation exclusive transactionnelle, mes prises sans
+  créneau, choix du créneau, remise à disposition motivée et historique équipe.
+  Contrôle de société, ligne et accès actif à chaque commande, versions et reprises.
+  Un compteur Realtime autorisé à l’entreprise rafraîchit le panier sans exposer
+  les dossiers en direct et sans perturber un formulaire ouvert.
+- Création terrain : ligne imposée au technicien, choix du responsable, client
+  existant autorisé ou nouvelle fiche, réutilisation des contacts identiques,
+  identifiant stable pour les reprises et contrôles de disponibilité existants.
+- Rapports : correction et commentaires réservés au responsable, historique
+  ajouté sans modifier le rapport ni la signature d’origine. Export corrigé
+  distinct sans signature initiale ; commentaires internes exclus du PDF client.
+  Photos téléchargeables individuellement ou en ZIP privé.
+- Brouillons : réponses sur l’appareil ; photos sélectionnées conservées dans
+  IndexedDB par utilisateur et dossier, y compris au retour après rechargement.
+  L’envoi des photos reste explicite et les attentes de sauvegarde sont indiquées.
+- Migrations appliquées en production : 20261208150056 création terrain,
+  20261208162351 panier commun, 20261208162411 corrections des rapports.
+  Vérifiés : fonctions publiques invoker réservées au service serveur, RLS sur
+  les nouvelles tables, publication du seul compteur Realtime. Aucun nouveau
+  avertissement de sécurité, tables métier fermées au navigateur par défaut.
+- Validation locale : 280 tests réussis, typecheck et compilation Next réussis.
+  Lint : deux avertissements img déjà présents. Parcours fictif mobile vérifié :
+  prise puis planification, fiche, démarrage hors créneau, bon rapport SAV,
+  brouillon retrouvé après rechargement. Actions de gestion au clic vérifiées.
+- Paiements suspendus, recette inactive et gardes de publication conservés.
+  Aucune modification dans Synchroteam ni réimport ni e-mail client de test.
+  Terminer la vérification READY de la publication de cette branche avant
+  d’annoncer la disponibilité en production des nouvelles interfaces.

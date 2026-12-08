@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isTechnicianScreen, partnerAdminMenu, partnerFieldMenu, partnerInterface, partnerScreenRedirect } from "../lib/partner-interface";
+import { isTechnicianScreen, partnerAdminMenu, partnerFieldMenu, partnerOfficeSections, partnerInterface, partnerScreenRedirect } from "../lib/partner-interface";
 import { partnerLoginDestination } from "../lib/partner-navigation";
 import { requestedAccountSpace, mayOpenAccountSpace } from "../lib/account-space";
 import { fieldTemplate } from "../lib/partner-field-forms";
@@ -15,7 +15,8 @@ test("office and field navigation are separate and a technician login cannot ope
   }
   assert.equal(partnerLoginDestination(null,"owner"),"/partenaire/planning");
   assert.equal(partnerLoginDestination(null,"technician"),"/terrain");
-  assert.ok(partnerAdminMenu.some(item=>item.href==="/partenaire/suivi"));
+  assert.equal(partnerAdminMenu.length,3);
+  assert.ok(partnerOfficeSections.some(item=>item.href==="/partenaire/suivi"));
   assert.equal(isTechnicianScreen("/partenaire/interventions/privees/00000000-0000-4000-8000-000000000001"),true);
   assert.equal(isTechnicianScreen("/partenaire/interventions/00000000-0000-4000-8000-000000000001/gestion"),false);
 });

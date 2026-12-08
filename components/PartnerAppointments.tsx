@@ -83,14 +83,14 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
           const phone = item.phone?.replace(/[^+\d]/g, "");
           const originalPath = item.source === "sanispa" ? "/partenaire/interventions/" + item.id : partnerPrivateVisitPath(item.id);
           const field = fieldAccount ? toFieldPath(originalPath) : originalPath;
-          return <li key={item.source + item.id} className="field-appointment">
+          return <li key={item.source + item.id} className="field-appointment relative">
             <div className="field-appointment-time">{timeLabel.format(new Date(item.starts_at))}<small>{timeLabel.format(new Date(item.ends_at))}</small></div>
             <div className="min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <p className="font-bold text-sanispa-blue">{personalSchedule || view === "week" ? dateLabel.format(new Date(item.starts_at)) + " · " : ""}{timeLabel.format(new Date(item.starts_at))} – {timeLabel.format(new Date(item.ends_at))}</p>
+              {personalSchedule || view === "week" ? <p className="text-xs text-sanispa-steel">{dateLabel.format(new Date(item.starts_at))}</p> : null}
               <span className="rounded-md bg-sanispa-ice px-2 py-1 font-bold">{workStatusLabels[item.status]}</span>
             </div>
-            <h2 className="mt-3 break-words font-bold">{item.customer}</h2>
+            <h2 className="mt-3 break-words font-bold"><a className="field-card-link" href={field}>{item.customer}</a></h2>
             <p className="field-appointment-title break-words">{item.title}{item.source === "sanispa" ? " · SANISPA" : ""}</p>
             {workspace?.scope === "team" ? <p className="mt-1 break-words text-sm font-bold">{item.technician ?? "À affecter"}</p> : null}
             {item.address ? <p className="mt-1 break-words text-sm">{item.address}</p> : null}
@@ -99,7 +99,7 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
               {item.address ? <a className={linkClass} href={partnerDirections(item.address)} target="_blank" rel="noreferrer">
                 <MapPin size={16} aria-hidden="true" />Itinéraire
               </a> : null}
-              <a className="field-open" href={field}>Ouvrir l’intervention →</a>
+              <a className="field-open" href={field}>Ouvrir →</a>
               {item.canUnplan ? <PartnerVisitUnplan requireReason decline onUnplan={async details => {
                 const result = await plannerRequest("/api/partner/day/unplan", {
                   payload: { source: item.source, id: item.id, expected_at: item.version, decline: true, ...details },
@@ -118,14 +118,14 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
     {personalSchedule ? <PartnerNavigation current="Interventions" /> : null}
     <header className="mb-4">
       <h1 className="text-3xl font-bold">{personalSchedule ? "Mes interventions" : daily ? "Ma journée" : "Mon planning"}</h1>
-      {!personalSchedule && workspace ? <p className="mt-1 capitalize">{view==="week"?"Du ":""}{dateLabel.format(new Date(workspace.day+"T12:00:00Z"))}{view==="week"&&workspace.days?.length?" au "+dateLabel.format(new Date(workspace.days.at(-1)+"T12:00:00Z")):""}</p>:null}
+      {fieldAccount ? <div className="mt-3 flex flex-wrap gap-2"><ButtonLink href="/terrain/interventions/nouvelle">Créer une intervention</ButtonLink><ButtonLink variant="secondary" href="/terrain/a-planifier">À planifier</ButtonLink></div> : null}
+      {!personalSchedule && !daily && workspace ? <p className="mt-1 capitalize">{view==="week"?"Du ":""}{dateLabel.format(new Date(workspace.day+"T12:00:00Z"))}{view==="week"&&workspace.days?.length?" au "+dateLabel.format(new Date(workspace.days.at(-1)+"T12:00:00Z")):""}</p>:null}
     </header>
-    {!cursor ? <p className="mb-3 text-xs text-sanispa-steel">Planning actualisé automatiquement chaque minute et à votre retour sur l’application.</p> : null}
     {daily ? <>
       <div className="mb-3 flex justify-between gap-2"><Button variant="secondary" onClick={()=>{setSelectedDay(day=>shiftPartnerDay(day,-7));refresh();}} aria-label="Semaine précédente">‹</Button><Button variant="secondary" onClick={()=>{setSelectedDay(partnerDayRange(new Date()).day);refresh();}}>Aujourd’hui</Button><Button variant="secondary" onClick={()=>{setSelectedDay(day=>shiftPartnerDay(day,7));refresh();}} aria-label="Semaine suivante">›</Button></div>
       <div className="field-day-strip" role="group" aria-label="Jours de la semaine">{partnerCalendarRange(selectedDay,"week").days.map(day=><button key={day} type="button" aria-pressed={day===selectedDay} onClick={()=>{setSelectedDay(day);refresh();}}><span>{new Intl.DateTimeFormat("fr-FR",{weekday:"short",timeZone:"Europe/Paris"}).format(new Date(day+"T12:00Z"))}</span><strong>{Number(day.slice(-2))}</strong></button>)}</div>
     </> : null}
-    {daily?<div className="mb-4"><ButtonLink variant="secondary" href={fieldAccount ? "/terrain/planning?periode=week" : "/partenaire/planning?periode=week"}>Voir mon planning de la semaine</ButtonLink></div>:null}
+
     {!personalSchedule&&!daily?<section className="mb-4 grid gap-3" aria-label="Période de mon planning">
       <div className="flex flex-wrap gap-2"><Button type="button" variant={view==="today"?"primary":"secondary"} disabled={editingAbsence||savingAbsence||Boolean(removingAbsence)} aria-pressed={view==="today"} onClick={()=>refresh("today")}>Jour</Button><Button type="button" variant={view==="week"?"primary":"secondary"} disabled={editingAbsence||savingAbsence||Boolean(removingAbsence)} aria-pressed={view==="week"} onClick={()=>refresh("week")}>Semaine</Button></div>
       <div className="flex flex-wrap items-end gap-2">
@@ -136,7 +136,7 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
       </div>
       {workspace?.scope==="personal"?<PartnerPersonalAbsences day={selectedDay} onEditing={setEditingAbsence} onSaved={day=>{setSelectedDay(day);setNotice("Indisponibilité enregistrée et visible par le responsable.");refresh();}}/>:null}
     </section>:null}
-    <p className="mb-4 text-sm text-sanispa-steel">SAV et installations réunis · {workspace?.scope === "team" ? "Interventions de votre entreprise" : "Vos interventions affectées"}</p>
+
     {personalSchedule ? <div className="mb-4 flex flex-wrap gap-2" aria-label="Période des interventions">
       <Button type="button" variant={view === "upcoming" ? "primary" : "secondary"} aria-pressed={view === "upcoming"} onClick={() => refresh("upcoming")}>À venir</Button>
       <Button type="button" variant={view === "history" ? "primary" : "secondary"} aria-pressed={view === "history"} onClick={() => refresh("history")}>Historique</Button>
@@ -156,7 +156,7 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
       <p className="mt-1 text-sm">Le responsable de votre entreprise peut l’associer à votre ligne de technicien.</p>
     </section> : null}
     {workspace && workspace.scope !== "unlinked" ? <>
-      {workspace.scope === "team" ? <div className="mb-3 flex flex-wrap items-center gap-3">
+      {workspace.scope === "team" && !fieldAccount ? <div className="mb-3 flex flex-wrap items-center gap-3">
         <strong>Rendez-vous de l’équipe</strong>
         <ButtonLink variant="secondary" href={fieldAccount ? "/terrain/planning" : "/partenaire/planning"}>Ouvrir le planning</ButtonLink>
       </div> : null}
@@ -165,7 +165,7 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
           const range=partnerCalendarRange(day,"today");
           const appointments=workspace.appointments.filter(item=>Date.parse(item.starts_at)<Date.parse(range.to)&&Date.parse(item.ends_at)>Date.parse(range.from));
           const absences=(workspace.absences||[]).filter(item=>Date.parse(item.starts_at)<Date.parse(range.to)&&Date.parse(item.ends_at)>Date.parse(range.from));
-          return <section key={day} aria-label={dateLabel.format(new Date(day+"T12:00:00Z"))} className="min-w-0 border border-sanispa-line bg-sanispa-ice/40 p-3 sm:p-4">
+          return <section key={day} aria-label={dateLabel.format(new Date(day+"T12:00:00Z"))} className={daily ? "min-w-0" : "min-w-0 border border-sanispa-line bg-sanispa-ice/40 p-3 sm:p-4"}>
             <h2 className="mb-3 text-lg font-bold capitalize">{dateLabel.format(new Date(day+"T12:00:00Z"))}</h2>
             {absences.map(absence=><div key={absence.id} className="mb-3 border-l-4 border-amber-500 bg-amber-50 p-3 text-amber-950">
               <p className="font-bold">Indisponible · {absence.label||"Créneau bloqué"}</p>

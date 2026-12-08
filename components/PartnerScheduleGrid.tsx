@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/Button";
 import { fillPlannerSlot, PartnerSlotSuggestions } from "@/components/PartnerSlotSuggestions";
+import { PartnerVisitDelete } from "@/components/PartnerVisitDelete";
 import { PartnerVisitUnplan } from "@/components/PartnerVisitUnplan";
 import {
   plannerDate, plannerDay, plannerRange, plannerTime, timelineDropTime, timelineQuarter, visitsOverlap,
   type PlannerAppointment, type PlannerQueueEntry, type PlannerSlot, type PlannerTechnician,
 } from "@/lib/partner-planner";
+import type { TechnicianAbsence } from "@/lib/partner-availability";
 import { workItemPath, workStatusLabels } from "@/lib/partner-workspace";
 import { maintenanceDate } from "@/lib/partner-maintenance";
 
@@ -34,7 +36,7 @@ const weekArrowClass = "focus-ring grid h-11 w-11 place-items-center rounded-lg 
 const dragType = "application/x-sanispa-intervention";
 type ActiveDrag = { appointment: PlannerAppointment; offset: number } | { item: PlannerQueueEntry };
 
-export function PartnerScheduleGrid({ day, period, appointments, occupied, technicianFilter, showQueue, queue, team, busy, error, initialAppointment, onAdd, onMove, onCreate, onSchedule, onUnplan, onWeekChange }: {
+export function PartnerScheduleGrid({ day, period, appointments, occupied, technicianFilter, showQueue, queue, team, absences = [], busy, error, initialAppointment, onAdd, onMove, onCreate, onSchedule, onUnplan, onDelete, onWeekChange }: {
   day: string;
   period: "day" | "week";
   appointments: PlannerAppointment[];
@@ -43,6 +45,7 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
   showQueue: boolean;
   queue: PlannerQueueEntry[];
   team: PlannerTechnician[];
+  absences?: (TechnicianAbsence & {technician_id:string})[];
   busy: boolean;
   error?: string;
   initialAppointment?: PlannerAppointment | null;
@@ -51,10 +54,13 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
   onCreate: (slot: PlannerSlot) => void;
   onSchedule: (item: PlannerQueueEntry, start: Date, technician: string | null, duration: number) => Promise<boolean>;
   onUnplan: (appointment: PlannerAppointment) => Promise<void>;
+  onDelete: (item: PlannerAppointment | PlannerQueueEntry) => Promise<void>;
   onWeekChange: (day: string) => void;
 }) {
   const [selected, setSelected] = useState(initialAppointment ?? null);
   const [booking, setBooking] = useState<{ item: PlannerQueueEntry; slot: PlannerSlot } | null>(null);
+  const [editingSelected, setEditingSelected] = useState(false);
+  const [pendingMenu, setPendingMenu] = useState<PlannerQueueEntry | null>(null);
   const [query, setQuery] = useState("");
   const [newTechnician, setNewTechnician] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -108,8 +114,11 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
     event.dataTransfer.effectAllowed = "move";
   }
 
+  useEffect(() => { setEditingSelected(false); }, [selected?.id]);
+
   function selectBooking(item: PlannerQueueEntry, slot: PlannerSlot) {
     setSelected(null);
+    setPendingMenu(null);
     setNewTechnician(null);
     setBooking({ item, slot });
   }
@@ -154,9 +163,7 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
   return <div className="mb-5 min-w-0">
     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-base font-bold">Grille par technicien</h3>
-      <Button type="button" disabled={busy} variant="secondary" onClick={() => { setSelected(null); setBooking(null); setNewTechnician(crypto.randomUUID()); }}>
-        Ajouter un technicien
-      </Button>
+
     </div>
     {error ? <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-800">{error}</p> : null}
     <p className="mb-3 text-sm text-sanispa-steel">{showQueue
@@ -179,7 +186,7 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
       {booking?.item.maintenanceDueOn ? <p className="mt-1 break-words text-sm">
         {booking.item.description} · Échéance du {maintenanceDate(booking.item.maintenanceDueOn)}
       </p> : null}
-      {!selected || selected.movable ? <form ref={bookingForm} onSubmit={submit} key={booking ? booking.item.id + booking.slot.startsAt + booking.slot.technicianId : selected?.id ?? newTechnician}>
+      {(!selected || selected.movable && editingSelected) ? <form ref={bookingForm} onSubmit={submit} key={booking ? booking.item.id + booking.slot.startsAt + booking.slot.technicianId : selected?.id ?? newTechnician}>
         <fieldset disabled={busy} className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {selected || booking ? <>
             <label className="min-w-0 text-sm font-bold">Date
@@ -209,12 +216,27 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
         </fieldset>
       </form> : null}
       {selected ? <div className="mt-2 flex flex-wrap items-center gap-x-4">
+        <Button type="button" variant="secondary" disabled={busy || !selected.movable} onClick={() => setEditingSelected(true)}>Replanifier</Button>
+        {!selected.movable ? <p className="text-sm">Intervention démarrée ou terminée : son créneau est conservé.</p> : null}
+        {selected.source === "private" && selected.movable ? <PartnerVisitDelete disabled={busy} onDelete={async () => { await onDelete(selected); setSelected(null); }} /> : selected.source === "sanispa" ? <p className="text-sm">Dossier SANISPA conservé ; déplanifiez son rendez-vous pour le réorganiser.</p> : null}
+        {selected.movable && Date.parse(selected.starts_at) <= Date.now() ? <p className="text-sm">Déplanification indisponible : le créneau est passé. Vous pouvez replanifier l’intervention.</p> : null}
         {selected.movable && Date.parse(selected.starts_at) > Date.now() ? <PartnerVisitUnplan key={selected.source + selected.id} disabled={busy} onUnplan={async () => {
           await onUnplan(selected);
           setSelected(null);
         }} /> : null}
         <button type="button" className="focus-ring min-h-11 text-sm font-bold underline" disabled={busy} onClick={() => setSelected(null)}>Fermer</button>
       </div> : null}
+    </section> : null}
+    {pendingMenu ? <section className="mb-3 border border-sanispa-line bg-sanispa-ice p-4" aria-label="Actions sur l’intervention à planifier">
+      <h4 className="font-bold">{pendingMenu.customer} · {pendingMenu.title}</h4>
+      <p className="text-sm">{pendingMenu.address}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <ButtonLink href={workItemPath({id:pendingMenu.id,dossierId:pendingMenu.source === "sanispa" ? pendingMenu.id : undefined,workStatus:"pending"})}>Ouvrir la fiche</ButtonLink>
+        <Button type="button" disabled={busy} onClick={() => selectBooking(pendingMenu,{startsAt:new Date(focusedDay+"T08:00").toISOString(),technicianId:pendingMenu.technicianId})}>Replanifier</Button>
+        <span className="text-sm">Déplanifier indisponible : aucun créneau enregistré.</span>
+        {pendingMenu.source === "private" ? <PartnerVisitDelete disabled={busy} onDelete={async () => { await onDelete(pendingMenu);setPendingMenu(null); }} /> : <span className="text-sm">Ce dossier SANISPA est conservé.</span>}
+        <button type="button" className="focus-ring min-h-11 underline" onClick={()=>setPendingMenu(null)}>Fermer</button>
+      </div>
     </section> : null}
     <div className={`grid min-w-0 gap-3 ${showQueue ? "lg:grid-cols-[minmax(13rem,16rem)_minmax(0,1fr)]" : ""}`}>
     {showQueue ? <section aria-labelledby="queue-heading" className="min-w-0 rounded-xl border border-sanispa-line bg-sanispa-ice p-3">
@@ -232,13 +254,7 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
           onDragEnd={finishDrag}>
           <button type="button" disabled={busy}
             aria-pressed={booking?.item.id === item.id && booking.item.source === item.source}
-            onClick={() => {
-              const today = new Date();
-              const defaultStart = new Date(focusedDay + "T08:00");
-              const nextQuarter = Math.ceil(+today / (15 * 60000)) * 15 * 60000;
-              const startsAt = (plannerDate(today) === focusedDay && nextQuarter > +defaultStart ? new Date(nextQuarter) : defaultStart).toISOString();
-              selectBooking(item, { startsAt, technicianId: item.technicianId });
-            }}
+            onClick={() => { setSelected(null);setBooking(null);setPendingMenu(item); }}
             className="focus-ring w-full break-words rounded-lg border border-sanispa-line bg-white p-2.5 text-left text-sm aria-pressed:border-sanispa-blue aria-pressed:bg-blue-50 lg:cursor-grab">
             <span className="block font-bold">{item.customer}</span>
             <span className="block">{item.title} · {item.durationMinutes ?? defaultDuration} min</span>
@@ -293,6 +309,7 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
         </div>
         {rows.map(row => {
           const occupiedRow = occupied.filter(appointment => (appointment.technician_id ?? "") === row.id);
+          const rowAbsences=absences.filter(item=>item.technician_id===row.id && Date.parse(item.starts_at)<end && Date.parse(item.ends_at)>start);
           const endByLane: number[] = [];
           const slots = appointments.filter(appointment => (appointment.technician_id ?? "") === row.id)
             .map(appointment => {
@@ -304,7 +321,7 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
               return { appointment, begins, ends, lane };
             });
           function free(time: number) {
-            return occupiedRow.every(slot => time < Date.parse(slot.starts_at) || time >= Date.parse(slot.ends_at));
+            return [...occupiedRow,...rowAbsences].every(slot => time < Date.parse(slot.starts_at) || time >= Date.parse(slot.ends_at));
           }
           return <div role="row" key={row.id} className="flex border-b border-sanispa-line last:border-0">
             <div role="rowheader" className="sticky left-0 z-10 flex w-28 shrink-0 items-start break-words border-r border-sanispa-line bg-white px-2 py-3 text-sm font-bold sm:w-44">
@@ -351,6 +368,7 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
                   </button>;
                 })}
               </div>
+              {rowAbsences.map(absence=>{const begins=Math.max(start,Date.parse(absence.starts_at)),ends=Math.min(end,Date.parse(absence.ends_at));return <div key={absence.id} className="absolute inset-y-0 z-[1] overflow-hidden border border-amber-300 bg-amber-100 px-2 py-3 text-xs font-bold text-amber-950" title={"Indisponible · "+absence.label} style={{left:(begins-start)/hour*columnWidth,width:Math.max(2,(ends-begins)/hour*columnWidth)}}>Indisponible · {absence.label}</div>;})}
               {slots.map(({ appointment, begins, ends, lane }) => {
                 const overlap = occupiedRow.some(other => (other.id !== appointment.id || other.source !== appointment.source) && visitsOverlap(appointment, other));
                 const time = `${plannerTime(appointment.starts_at)}–${plannerTime(appointment.ends_at)}`;

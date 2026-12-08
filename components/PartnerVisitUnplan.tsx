@@ -23,12 +23,12 @@ export function PartnerVisitUnplan(props: UnplanProps) {
   useEffect(() => { if (confirmation) text.current?.focus(); }, [confirmation]);
 
   async function unplan() {
-    if (submitting.current || (requireReason && !reason && !decline)) return;
+    if (submitting.current || (requireReason && !reason)) return;
     submitting.current = true;
     setBusy(true);
     setError("");
     try {
-      if (props.requireReason && (reason || decline)) await props.onUnplan({ reason: reason || "other", note });
+      if (props.requireReason && reason) await props.onUnplan({ reason: reason || "other", note });
       else if (!props.requireReason) await props.onUnplan();
       setConfirmation(false);
     } catch (cause) { setError(partnerAuthError(cause)); }
@@ -41,9 +41,9 @@ export function PartnerVisitUnplan(props: UnplanProps) {
     {confirmation ? <div className="my-2 min-w-0 rounded-xl border border-sanispa-line bg-sanispa-ice p-3">
       <p ref={text} tabIndex={-1} className="text-sm font-bold">{decline ? "Décliner cette intervention et la remettre au responsable pour réaffectation ?" : "Retirer le créneau et remettre cette intervention dans « À planifier » ?"}</p>
       {requireReason ? <div className="mt-2 grid gap-2">
-        <label className="text-sm font-bold">{decline ? "Motif (facultatif)" : "Motif"}
+        <label className="text-sm font-bold">Motif
           <select className="focus-ring mt-1 block min-h-11 w-full rounded-md border border-sanispa-line bg-white px-2 text-base font-normal" value={reason}
-            onChange={event => setReason(event.target.value as AppointmentUnplanReason | "")} disabled={busy} required={!decline}>
+            onChange={event => setReason(event.target.value as AppointmentUnplanReason | "")} disabled={busy} required>
             <option value="">Choisir un motif</option>
             {Object.entries(appointmentUnplanReasons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
@@ -55,7 +55,7 @@ export function PartnerVisitUnplan(props: UnplanProps) {
       </div> : null}
       {error ? <p role="alert" className="mt-2 text-sm text-red-800">{error}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" disabled={busy || disabled || (requireReason && !reason && !decline)} onClick={() => void unplan()}>
+        <Button type="button" variant="secondary" disabled={busy || disabled || (requireReason && !reason)} onClick={() => void unplan()}>
           {busy ? "En cours…" : decline ? "Confirmer le refus" : "Remettre à planifier"}
         </Button>
         <Button type="button" variant="secondary" disabled={busy} onClick={() => {

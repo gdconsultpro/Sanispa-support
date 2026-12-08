@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink } from "@/components/Button";
 import { PartnerPushControl } from "@/components/PartnerPushControl";
+import { PartnerPlanningSettings } from "@/components/PartnerPlanningSettings";
 import { PartnerTeamAssignment } from "@/components/PartnerTeamAssignment";
 import { PartnerNavigation } from "@/components/PartnerNavigation";
 import { partnerAuthError } from "@/lib/partner-browser";
@@ -172,6 +173,7 @@ export default function PartnerAccountPage() {
       </section>
     </div> : null}
     {account && !account.canEdit ? <div className="mt-4"><PartnerPushControl /></div> : null}
+    {canManage&&company?.verification_status!=="pending"?<PartnerPlanningSettings/>:null}
     {canManage&&company?.verification_status!=="pending"?<PartnerTeamAssignment refresh={revision} manage/>:null}
     {canManage&&company?.verification_status==="pending"?<p className="mt-4 text-sm">Vous pourrez gérer vos intervenants et leurs accès facultatifs ici après validation de votre entreprise.</p>:null}
   </AppShell>;

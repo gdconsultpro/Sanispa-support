@@ -1,3 +1,6 @@
+import { requireSameOrigin } from "@/lib/admin-auth";
+import { photoZip } from "@/lib/photo-zip";
+import { reportReviewCommand, reviewedFieldReport, type ReportReview } from "@/lib/partner-report-review";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { rateLimit } from "@/lib/client-auth";
@@ -245,13 +248,35 @@ export async function GET(request: Request, context: Context) {
       if (error || !data) throw new HttpError(404, "Cette photo est indisponible.");
       return new NextResponse(data, { headers: { ...headers, "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff" } });
     }
+    if(params.get("photos")==="zip"){
+      if(field.partner.role!=="owner")throw new HttpError(403,"Réservé au responsable.");
+      const visit=await loadFieldVisit(field,true);
+      if(!visit.session||!visit.photos.length)throw new HttpError(404,"Aucune photo disponible.");
+      const files=[];
+      for(const photo of visit.photos){const asset=await field.supabase.storage.from(fieldPhotoBucket).download(fieldPhotoPath(field.partner.id,visit.session.id,photo.id));if(asset.error)throw new HttpError(503,"Photo temporairement indisponible.");files.push({name:photo.kind+"-"+photo.id+".jpg",bytes:new Uint8Array(await asset.data.arrayBuffer())});}
+      return new NextResponse(new Uint8Array(photoZip(files)),{headers:{...headers,"Content-Type":"application/zip","Content-Disposition":'attachment; filename="photos-intervention.zip"'}});
+    }
+    if(params.has("review")){
+      if(field.partner.role!=="owner")throw new HttpError(403,"Réservé au responsable.");
+      const report=uuid.parse(params.get("review")),visit=await loadFieldVisit(field,false);
+      if(!visit.reports.some(item=>item.id===report))throw fieldError({message:"FIELD_REPORT_NOT_FOUND"});
+      const reviews=await field.supabase.from("partner_report_reviews").select("id,actor_id,actor_label,created_at,revision,content,comment,visibility,reason").eq("partner_id",field.partner.id).eq("report_id",report).order("revision");
+      if(reviews.error)throw reviews.error;return NextResponse.json({reviews:reviews.data},{headers});
+    }
     const reportParam = params.get("rapport");
     const pdfReport = reportParam === null ? null : uuid.parse(reportParam);
     const result = await loadFieldVisit(field, !pdfReport);
     if (pdfReport) {
       const report = result.reports.find(item => item.id === pdfReport);
       if (!report) throw fieldError({ message: "FIELD_REPORT_NOT_FOUND" });
-      const bytes = await buildFieldVisitPdf(field, result, report);
+      let output: FieldReport = report;
+      if(params.get("version")==="reviewed"){
+        if(field.partner.role!=="owner")throw new HttpError(403,"Réservé au responsable.");
+        const history=await field.supabase.from("partner_report_reviews").select("content,comment,visibility,created_at,actor_label").eq("partner_id",field.partner.id).eq("report_id",report.id).order("revision");
+        if(history.error)throw history.error;
+        output=reviewedFieldReport(report,history.data as ReportReview[]);
+      }
+      const bytes = await buildFieldVisitPdf(field, result, output);
       return new NextResponse(bytes, { headers: { ...headers, "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${fieldReportFilename(report.id)}"` } });
     }
@@ -275,7 +300,19 @@ export async function POST(request: Request, context: Context) {
   try {
     const field = await fieldCase(request, context);
     const { partner, supabase, user, source, id } = field;
-    const command = fieldCommands.parse(await readJson(request, 65536));
+    const raw=await readJson(request,65536);
+    if(raw && typeof raw==="object" && "action" in raw && raw.action==="reviewReport"){
+      requireSameOrigin(request);if(partner.role!=="owner")throw new HttpError(403,"Seul le responsable peut corriger un rapport.");
+      const review=reportReviewCommand.parse(raw);const visit=await loadFieldVisit(field,false);const original=visit.reports.find(item=>item.id===review.report);
+      if(!original)throw fieldError({message:"FIELD_REPORT_NOT_FOUND"});
+      if(review.content?.details){if(review.content.details.template!==original.details?.template)throw new HttpError(400,"Conservez le modèle de rapport initial.");review.content.details=parseFieldDetails(review.content.details.template,review.content.details.answers);}
+      else if(review.content && original.details)throw new HttpError(400,"Conservez les champs du rapport initial.");
+      await rateLimit(supabase,`partner-report-review:${partner.id}`,30);
+      const saved=await supabase.rpc("review_partner_field_report",{p_partner:partner.id,p_actor:user.id,p_source:source,p_visit:id,p_report:review.report,p_operation:review.operation,p_expected:review.expected,p_content:review.content,p_comment:review.comment,p_visibility:review.visibility,p_reason:review.reason});
+      if(saved.error?.message==="REPORT_REVIEW_CHANGED")throw new HttpError(409,"Une correction a été ajoutée. Rechargez l’historique avant de réessayer.");
+      if(saved.error)throw saved.error;return NextResponse.json({saved:true},{headers});
+    }
+    const command = fieldCommands.parse(raw);
     const actor = { p_partner: partner.id, p_actor: user.id };
     await rateLimit(supabase, `partner-field:${partner.id}`, 30);
     if (command.action === "start") {

@@ -150,6 +150,7 @@ export type PartnerMapPoint = {
 };
 
 export type PendingPartnerDossier = MapPosition & {
+  technician_id?: string | null;
   id: string;
   problem_type: string;
   status: string;
@@ -232,11 +233,11 @@ export function suggestedTourStart(endsAt: string, appointments: Array<{ startsA
   return new Date(start);
 }
 
-export type PlannerMapStatus = "scheduled" | "pending";
+export type PlannerMapStatus = "all" | "scheduled" | "pending";
 
 export function matchesPlannerMapFilters(item: Pick<PlannerMapIntervention, "startsAt" | "technicianId">,
   status: PlannerMapStatus, technician: string) {
-  return (status === "scheduled") === Boolean(item.startsAt) &&
+  return (status === "all" || (status === "scheduled") === Boolean(item.startsAt)) &&
     (technician === "all" || (item.technicianId ?? "") === technician);
 }
 
