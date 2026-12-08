@@ -6,6 +6,7 @@ import { requirePartnerPlanner } from "@/lib/partner-auth";
 import { appointmentUnplanReasonKeys } from "@/lib/partner-unplanning";
 
 const command = z.object({
+  decline: z.boolean().default(false),
   source: z.enum(["private", "sanispa"]),
   id: z.string().uuid(),
   expected_at: z.string().datetime({ offset: true }),
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
       throw new HttpError(403, "Ce rendez-vous doit être affecté à votre compte technicien.");
     const values = command.parse(await readJson(request, 2000));
     await rateLimit(supabase, `partner-unplan:${user.id}`, 25);
-    const { error } = await supabase.rpc("unplan_partner_technician_appointment", {
+    const { error } = await supabase.rpc(values.decline ? "decline_partner_technician_appointment" : "unplan_partner_technician_appointment", {
       p_partner: partner.id, p_actor: user.id, p_source: values.source, p_id: values.id,
       p_expected: values.expected_at, p_reason: values.reason, p_note: values.note,
     });

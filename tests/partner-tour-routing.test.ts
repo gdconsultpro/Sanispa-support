@@ -135,7 +135,7 @@ test("applying a mixed tour is atomic, keeps the original durations and rejects 
     assert.deepEqual(privateRow, { seconds: 1800, technician_id: technician });
     assert.deepEqual(assignedRow, { seconds: 3600, technician_id: technician });
     assert.equal((await db.query("select * from public.diagnostic_activity where event_type='appointment_scheduled'")).rows.length, 1);
-    assert.equal((await db.query("select * from public.notification_jobs")).rows.length, 0);
+    assert.equal((await db.query("select * from public.notification_jobs where kind='tour_slot_changed'")).rows.length, 0);
 
     await db.query("update public.partner_private_clients set email='tour-customer@example.invalid' where id=$1", [client]);
     const latest = await db.query<{ id: string; version: string }>(`select id,updated_at::text version
@@ -148,7 +148,7 @@ test("applying a mixed tour is atomic, keeps the original durations and rejects 
       ...step, expected_at: latest.rows.find(row => row.id === step.id)!.version,
     }));
     await assert.rejects(notify([{ ...updatedPlan[0], starts_at: at(11.5) }, updatedPlan[1]]), /TOUR_OVERLAP/);
-    assert.equal((await db.query("select * from public.notification_jobs")).rows.length, 0);
+    assert.equal((await db.query("select * from public.notification_jobs where kind='tour_slot_changed'")).rows.length, 0);
     const result = await notify(updatedPlan);
     assert.deepEqual(result.rows[0].result, { updated: 1, queued: 1, without_email: 0 });
     const { rows: [job] } = await db.query<{ kind: string; key: string; first_delivery_attempt_at: string; payload: Record<string, string> }>(

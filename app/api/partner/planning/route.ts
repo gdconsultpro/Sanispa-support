@@ -1,3 +1,5 @@
+import { processTechnicianPush, pushConfigured } from "@/lib/technician-push";
+import { processAppointmentConfirmations } from "@/lib/appointment-confirmations";
 import { randomUUID } from "node:crypto";
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
@@ -439,6 +441,8 @@ export async function POST(request: Request) {
   try {
     const { partner, supabase, user } = await requirePartnerPlanningOwner(request);
     const command = actions.parse(await readJson(request, 22000));
+    if(process.env.RESEND_API_KEY)after(async()=>{try{await processAppointmentConfirmations(partner.id);}catch{console.error("Confirmation de rendez-vous en attente.");}});
+    if(pushConfigured())after(async()=>{try{await processTechnicianPush(partner.id);}catch{console.error("Notification technicien en attente.");}});
     if (command.action === "routeTour") {
       await rateLimit(supabase, `partner-tour-route:${partner.id}`, 12);
       return NextResponse.json(await getPartnerRoadRoute(command.stops, request.signal),

@@ -5,10 +5,10 @@ export async function getAuthenticatedSession(request: Request) {
     const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
     const supabase = getSupabaseAdmin();
     if (!token)
-        return { user: null, supabase, accountSpace: undefined };
+        return { user: null, supabase, accountSpace: undefined, sessionId: undefined };
     const session = await verifySessionToken(token, supabase);
     const user = session?.user ?? null;
-    return { user, supabase, accountSpace: session?.accountSpace };
+    return { user, supabase, accountSpace: session?.accountSpace, sessionId: session?.claims.session_id };
 }
 export async function getAuthenticatedUser(request: Request) {
     const context = await getAuthenticatedSession(request);

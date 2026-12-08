@@ -1,3 +1,4 @@
+import { processTechnicianPush } from "@/lib/technician-push";
 import { NextResponse } from "next/server";
 import { processNotifications } from "@/lib/notifications";
 import { apiError } from "@/lib/http";
@@ -12,6 +13,7 @@ export async function GET(request: Request) { if (!process.env.CRON_SECRET || re
     const care = await supabase.rpc("queue_premium_care_reminders");
     if (care.error) throw care.error;
     const notifications = await processNotifications();
+    await processTechnicianPush().catch(()=>console.error("Notifications techniciens à relancer."));
     const expired = await supabase.from("client_signup_drafts").delete().lt("expires_at", new Date().toISOString());
     if (expired.error) console.error("Impossible de nettoyer les brouillons d’inscription expirés.");
     return NextResponse.json(notifications);

@@ -8,14 +8,16 @@ export const appointmentUnplanReasons = {
   other: "Autre motif",
 } satisfies Record<AppointmentUnplanReason, string>;
 
-export function appointmentUnplanLabel(metadata: { reason?: unknown; note?: unknown } | null | undefined) {
+export function appointmentUnplanLabel(metadata: { reason?: unknown; note?: unknown; declined?:unknown } | null | undefined) {
   const reason = metadata?.reason;
   if (typeof reason !== "string" || !Object.hasOwn(appointmentUnplanReasons, reason)) return "";
   const note = typeof metadata?.note === "string" ? metadata.note.trim() : "";
+  if(metadata?.declined === true) return "À réaffecter · Déclinée par le technicien" + (note ? " · " + note : "");
   return appointmentUnplanReasons[reason as AppointmentUnplanReason] + (note ? " · " + note : "");
 }
 
 export type AppointmentUnplanning = {
+  declined?:boolean;
   reason: AppointmentUnplanReason;
   note: string | null;
   starts_at: string;

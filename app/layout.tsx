@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
-    apple: [{ url: "/icons/apple-touch-icon.svg", type: "image/svg+xml" }]
+    apple: [{ url: "/sanispa-logo.png", type: "image/png" }]
   }
 };
 

@@ -9,9 +9,11 @@ import { confirmedClientDestination } from "@/lib/client-access";
 import { emptyDraft, readDraft, readLocalProgress, restoreDraft, saveDraft, writeDraft } from "@/lib/storage";
 export default function Callback() {
   const [error, setError] = useState("");
+  const [partnerReturn,setPartnerReturn]=useState(false);
   const confirmation = useRef<Promise<void> | null>(null);
   useEffect(() => {
     let active = true;
+    setPartnerReturn(["equipe","partenaire"].includes(new URLSearchParams(window.location.search).get("next") || ""));
     async function finish() {
       try {
         if (!confirmation.current) confirmation.current = (async () => {
@@ -39,6 +41,15 @@ export default function Callback() {
           );
         const query = new URLSearchParams(window.location.search);
         const next = query.get("next");
+        if (next === "equipe") {
+          const response = await fetch("/api/partner/team/accept", { method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
+            body: JSON.stringify({ invitation: query.get("invitation"), token: query.get("team_token") }), signal: AbortSignal.timeout(10000) });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "L’invitation n’a pas pu être acceptée.");
+          if (active) window.location.replace("/partenaire/mot-de-passe?invitation=1&next=%2Fpartenaire%2Fma-journee");
+          return;
+        }
         // Optional signup can attach the visitor's request only with both the
         // private browser proof and the same verified email address.
         if (next === "compte" || next === "premium") {
@@ -112,15 +123,15 @@ export default function Callback() {
   return (
     <AppShell compact>
       <h1 className="text-2xl font-bold">
-        {error ? "Votre accès client" : "Ouverture de votre espace…"}
+        {error ? "Votre accès SANISPA" : "Ouverture de votre espace…"}
       </h1>
       {error ? (
         <>
           <p role="alert" className="mt-4">
             {error}
           </p>
-          <Link className="mt-4 block underline" href="/espace-client">
-            Retrouver mon espace spa
+          <Link className="mt-4 block underline" href={partnerReturn ? "/partenaire/connexion" : "/espace-client"}>
+            {partnerReturn ? "Revenir à la connexion partenaire" : "Retrouver mon espace spa"}
           </Link>
         </>
       ) : null}

@@ -62,6 +62,9 @@ export function AccountSignOut({ destination, label = "Se déconnecter" }: { des
   async function leave() {
     setBusy(true); setError("");
     try {
+      if("serviceWorker" in navigator){
+        try{const registration=await navigator.serviceWorker.getRegistration("/");const subscription=await registration?.pushManager.getSubscription();await subscription?.unsubscribe();}catch{/* Session revocation also prevents server delivery. */}
+      }
       const { error } = await getSupabaseBrowser().auth.signOut({ scope: "local" });
       if (error) throw error;
       const response = await fetch("/api/admin/session", { method: "PATCH" });
