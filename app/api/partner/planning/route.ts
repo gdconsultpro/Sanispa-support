@@ -236,10 +236,10 @@ export async function GET(request: Request) {
     const withPending = forMap || params.get("queue") === "1";
     const upcoming = forMap && params.get("scope") === "upcoming";
     async function technicians() {
-      const { data, error } = await supabase.from("partner_planning_technicians").select("id,name")
+      const { data, error } = await supabase.from("partner_planning_technicians").select("id,name,active")
         .eq("partner_id", partner.id).order("name").order("id");
       if (error) throw error;
-      return data;
+      return data?.map(line=>({...line,name:line.active===false?line.name+" · retiré":line.name}));
     }
     if (!upcoming && !params.has("from") && !params.has("to")) {
       if (params.get("section") === "next-appointment") {
@@ -537,8 +537,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ saved: true });
     }
     if (command.action === "addTechnician") {
-      const { error } = await supabase.from("partner_planning_technicians")
-        .upsert({ id: command.id, name: command.name, partner_id: partner.id }, { onConflict: "partner_id,id", ignoreDuplicates: true });
+      const { error } = await supabase.rpc("manage_partner_technician",{p_partner:partner.id,p_actor:user.id,p_id:command.id,p_name:command.name,p_remove:false});
+      if(error?.message.includes("TEAM_LIMIT_REACHED"))throw new HttpError(409,"L’entreprise dispose déjà de 50 intervenants actifs.");
       if (error) throw error;
       return NextResponse.json({ saved: true });
     }

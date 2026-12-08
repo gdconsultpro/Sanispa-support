@@ -44,7 +44,7 @@ export async function GET(request: Request) {
 
     const [types, team, schedules, absences] = await Promise.all([
       supabase.from("partner_intervention_durations").select("label,duration_minutes").eq("partner_id", partner.id).order("label"),
-      supabase.from("partner_planning_technicians").select("id,name").eq("partner_id", partner.id).order("name").order("id"),
+      supabase.from("partner_planning_technicians").select("id,name").eq("partner_id", partner.id).eq("active",true).order("name").order("id"),
       supabase.from("partner_technician_workweeks").select("technician_id,hours").eq("partner_id", partner.id),
       supabase.from("partner_technician_absences").select("technician_id,id,starts_at,ends_at,label").eq("partner_id", partner.id)
         .gt("ends_at", new Date().toISOString()).order("starts_at").order("id"),

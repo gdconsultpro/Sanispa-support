@@ -1,6 +1,6 @@
 import { z } from "zod";
 export const partnerRegistrationSchema = z.object({
- technicianCount:z.number().int().min(0).max(50).default(1),
+ technicianCount:z.number().int().min(1).max(50).default(1),
  mode:z.enum(["claim","create"]),companyName:z.string().trim().min(2).max(150),
  contactName:z.string().trim().min(2).max(150),phone:z.string().trim().min(6).max(30),
  address:z.string().trim().min(3).max(300),postalCode:z.string().regex(/^\d{5}$/),city:z.string().trim().min(1).max(120),

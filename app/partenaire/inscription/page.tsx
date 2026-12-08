@@ -84,7 +84,7 @@ export default function PartnerRegistration() {
     });
     if (!payload.success) {
       const errors = payload.error.flatten().fieldErrors;
-      if(errors.technicianCount?.length) setError("Choisissez un nombre entier de techniciens entre 0 et 50.");
+      if(errors.technicianCount?.length) setError("Choisissez un nombre entier de techniciens entre 1 et 50.");
       const invalid = (Object.keys(fields) as Field[]).filter(field => errors[field]?.length);
       setFieldErrors(Object.fromEntries(invalid.map(field => [field, fieldMessages[field]])));
       event.currentTarget.querySelector<HTMLInputElement>("input[name='" + invalid[0] + "']")?.focus();
@@ -142,10 +142,10 @@ export default function PartnerRegistration() {
             </div>;
           })}
           <div className="sm:col-span-2 rounded-xl border border-sanispa-line p-4">
-            <label htmlFor="technicianCount" className="text-sm font-bold">Combien d’accès techniciens souhaitez-vous ?</label>
-            <input id="technicianCount" type="number" min="0" max="50" step="1" required value={technicianCount}
+            <label htmlFor="technicianCount" className="text-sm font-bold">Combien de personnes interviennent dans votre entreprise ?</label>
+            <input id="technicianCount" type="number" min="1" max="50" step="1" required value={technicianCount}
               onChange={event=>setTechnicianCount(Number(event.target.value))} className="focus-ring mt-2 block w-28 rounded-lg border p-3" />
-            <p className="mt-2 text-sm">1 accès responsable pour gérer les clients et affecter les interventions, plus {technicianCount} accès technicien(s) avec leur planning personnel. Vous inviterez chaque technicien par e-mail après validation de votre entreprise.</p>
+            <p className="mt-2 text-sm">{technicianCount===1?"Vous travaillez seul : votre compte responsable suffit pour gérer vos clients et vos interventions. Aucun autre compte n’est nécessaire.":`${technicianCount} intervenants dans l’entreprise, vous compris si vous intervenez.`} Les accès personnels des techniciens sont facultatifs. Vous pourrez ajouter ou retirer des intervenants et activer leurs accès depuis Mon compte.</p>
           </div>
           <p className="text-sm text-sanispa-steel sm:col-span-2">SANISPA vérifie votre entreprise avant de vous proposer des dossiers.</p>
           <Button type="submit" disabled={busy} className="justify-self-start sm:col-span-2">{busy ? "Envoi de votre fiche…" : "Envoyer ma fiche pour vérification"}</Button>

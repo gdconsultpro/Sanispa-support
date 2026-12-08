@@ -12,7 +12,7 @@ export async function GET(request: Request, { params }: Context) {
     const id = z.string().uuid().parse((await params).id);
     const [members, lines] = await Promise.all([
       supabase.from("partner_users").select("user_id,active,contact_name,created_at,role,technician_id").eq("partner_id", id),
-      supabase.from("partner_planning_technicians").select("id,name").eq("partner_id", id).order("name").order("id"),
+      supabase.from("partner_planning_technicians").select("id,name").eq("partner_id", id).eq("active",true).order("name").order("id"),
     ]);
     if (members.error || lines.error) throw members.error || lines.error;
     const accesses = await Promise.all((members.data ?? []).map(async link => {

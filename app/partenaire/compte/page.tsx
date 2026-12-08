@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink } from "@/components/Button";
+import { PartnerTeamAssignment } from "@/components/PartnerTeamAssignment";
 import { PartnerNavigation } from "@/components/PartnerNavigation";
 import { partnerAuthError } from "@/lib/partner-browser";
 import { partnerAccountPath, partnerLoginPath, partnerPasswordPath, withPartnerTimeout } from "@/lib/partner-navigation";
@@ -157,5 +158,7 @@ export default function PartnerAccountPage() {
         </div>
       </section>
     </div> : null}
+    {account?.canEdit&&company?.verification_status!=="pending"?<PartnerTeamAssignment refresh={revision} manage/>:null}
+    {account?.canEdit&&company?.verification_status==="pending"?<p className="mt-4 text-sm">Vous pourrez gérer vos intervenants et leurs accès facultatifs ici après validation de votre entreprise.</p>:null}
   </AppShell>;
 }

@@ -266,7 +266,7 @@ function TourBookingForm({ item, anchor, items, team, duration, busy, onBook, on
         : <label className="min-w-0 text-sm font-bold sm:col-span-3">Technicien de la tournée
           <select name="technician" required defaultValue="" className={filterClass + " min-w-0"}>
             <option value="">Choisir le technicien</option>
-            {team.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
+            {team.map(member => <option key={member.id} value={member.id} disabled={member.active===false}>{member.name}</option>)}
           </select>
         </label>}
       <div className="sm:col-span-3"><PartnerSlotSuggestions search={() => {
