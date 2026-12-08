@@ -8,6 +8,7 @@ import { PartnerTeamAssignment } from "@/components/PartnerTeamAssignment";
 import { PartnerNavigation } from "@/components/PartnerNavigation";
 import { partnerAuthError } from "@/lib/partner-browser";
 import { partnerAccountPath, partnerLoginPath, partnerPasswordPath, withPartnerTimeout } from "@/lib/partner-navigation";
+import { partnerStockPath } from "@/lib/partner-planner";
 import { plannerRequest } from "@/lib/partner-planner-browser";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
 
@@ -155,6 +156,13 @@ export default function PartnerAccountPage() {
           <Button type="button" variant="ghost" disabled={signingOut} onClick={() => void signOut()}>
             {signingOut ? "Déconnexion…" : "Se déconnecter"}
           </Button>
+        </div>
+      </section>
+      <section className={panel + " md:col-span-2"} aria-labelledby="partner-tools">
+        <h2 id="partner-tools" className="text-xl font-bold">Outils complémentaires</h2>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <ButtonLink variant="secondary" href="/partenaire/visio">Visio · Assistance technique</ButtonLink>
+          {account.canEdit ? <ButtonLink variant="secondary" href={partnerStockPath}>Stock · Pièces et équipements</ButtonLink> : null}
         </div>
       </section>
     </div> : null}
