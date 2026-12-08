@@ -131,6 +131,7 @@
 .night-theme .spa-action-list {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;}
 .night-theme .spa-action-card {display:grid;grid-template-columns:160px minmax(0,1fr) 24px;align-items:center;gap:22px;width:100%;min-height:208px;margin:0;padding:25px 28px 25px 20px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #d9ecff29;border-radius:0;background:#081320ce;backdrop-filter:blur(20px);color:#f0f6fd;text-align:left;text-decoration:none;box-shadow:0 10px 28px #00000016;}
 .night-theme .spa-action-card:hover {border-color:#cce5ff66;background:#102034e6;}
+.night-theme .spa-action-card[aria-pressed="true"] {border-color:#cce5ff;background:#152b40e8;box-shadow:inset 4px 0 #b5d9f6;}
 .night-theme .spa-action-visual {display:flex;align-items:center;justify-content:center;min-width:0;color:#c0cedc;position:relative;overflow:hidden;}
 .night-theme .spa-action-art {display:block;width:160px;max-width:100%;height:auto;}
 .night-theme .spa-action-copy {display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:9px;overflow-wrap:anywhere;}

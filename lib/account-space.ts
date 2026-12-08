@@ -13,7 +13,7 @@ export const accountSpaces = {
 export function requestedAccountSpace(path: string): AccountSpace | null {
   if (path === "/admin" || path.startsWith("/admin/")) return "admin";
   if (path === "/partenaire" || path.startsWith("/partenaire/")) return "partner";
-  if (["/connexion", "/acces", "/inscription", "/installation", "/espace-client", "/diagnostic", "/questionnaire", "/upload", "/resume", "/confirmation", "/premium", "/visio"].some(base => path === base || path.startsWith(base + "/"))) return "customer";
+  if (["/connexion", "/acces", "/inscription", "/installation", "/espace-client", "/diagnostic", "/questionnaire", "/upload", "/resume", "/confirmation", "/demande-envoyee", "/premium", "/visio"].some(base => path === base || path.startsWith(base + "/"))) return "customer";
   return null;
 }
 

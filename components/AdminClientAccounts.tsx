@@ -11,7 +11,7 @@ const button = "focus-ring min-h-11 rounded-md border px-3 py-2 text-sm font-bol
 const actions = {
   block: { label: "Bloquer", text: "Toutes les sessions de ce client seront fermées. Vous pourrez rétablir son accès.", success: "Compte client bloqué." },
   unblock: { label: "Débloquer", text: "Le client pourra se reconnecter.", success: "Compte client débloqué." },
-  delete: { label: "Supprimer", text: "Le compte et son profil seront supprimés définitivement.", success: "Compte client supprimé." },
+  delete: { label: "Supprimer", text: "L’accès et le profil seront supprimés. Les dossiers et documents resteront privés dans l’historique ; les coordonnées du client seront anonymisées. Le contenu des pièces jointes conservées ne sera pas réécrit.", success: "Compte client supprimé." },
 };
 type Action = keyof typeof actions;
 
@@ -26,6 +26,27 @@ export function AdminClientAccounts({ accounts, total, page, query, now }: {
   const [confirmation, setConfirmation] = useState<{ id: string; action: Action } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
+
+  const [checked, setChecked] = useState<string[]>([]);
+  const [bulkConfirm, setBulkConfirm] = useState(false);
+  const eligible = accounts.filter(account => !account.shared_access);
+  const selectedIds = checked.filter(id => eligible.some(account => account.id === id));
+
+  async function removeSelected() {
+    setBusy(true); setNotice(null);
+    try {
+      const response = await fetch("/api/admin/clients/bulk", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete", ids: selectedIds }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Suppression impossible.");
+      setChecked(data.failed.map((item: {id:string}) => item.id)); setBulkConfirm(false);
+      setNotice({ error: data.failed.length > 0, text: `${data.deleted.length} compte(s) supprimé(s).` +
+        (data.failed.length ? ` ${data.failed.length} suppression(s) à réessayer. ${data.failed[0].error}` : " Dossiers et documents conservés.") });
+      if (page > 1 && data.deleted.length === accounts.length) router.replace(pageUrl(page - 1));
+      else router.refresh();
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "Suppression impossible." }); }
+    finally { setBusy(false); }
+  }
 
   function pageUrl(number: number) {
     const params = new URLSearchParams({ tab: "clients" });
@@ -75,6 +96,23 @@ export function AdminClientAccounts({ accounts, total, page, query, now }: {
     {accounts.length === 0 ? <p className="rounded-lg border border-sanispa-line bg-white p-4">
       {query ? "Aucun compte ne correspond à cette recherche." : "Aucun compte à afficher sur cette page."}
     </p> : null}
+    {eligible.length ? <div className="rounded-lg border border-sanispa-line bg-white p-4 text-sm">
+      <label className="flex min-h-11 items-center gap-3 font-bold"><input type="checkbox" disabled={busy}
+        checked={selectedIds.length === eligible.length}
+        onChange={event => { setChecked(event.target.checked ? eligible.map(a => a.id) : []); setBulkConfirm(false); }} />
+        Sélectionner les {eligible.length} comptes supprimables de cette page</label>
+      <p>{selectedIds.length} compte(s) sélectionné(s). Les comptes administrateur ou partenaire sont protégés.</p>
+      <button type="button" className={`${button} mt-2 border-red-200 text-red-800`} disabled={busy || !selectedIds.length}
+        onClick={() => { setConfirmation(null); setBulkConfirm(true); }}>Supprimer la sélection</button>
+      {bulkConfirm && selectedIds.length ? <div className="mt-3 rounded-md bg-red-50 p-3">
+        <p className="font-bold">Supprimer ces {selectedIds.length} comptes clients ?</p>
+        <ul className="my-2 list-inside list-disc">{accounts.filter(a => selectedIds.includes(a.id)).map(a => <li key={a.id}>{a.email}</li>)}</ul>
+        <p>{actions.delete.text}</p>
+        <div className="mt-3 flex flex-wrap gap-2"><button type="button" className={`${button} bg-red-800 text-white`} disabled={busy}
+          onClick={() => void removeSelected()}>{busy ? "Suppression en cours…" : `Confirmer la suppression des ${selectedIds.length} comptes`}</button>
+          <button type="button" className={button} disabled={busy} onClick={() => setBulkConfirm(false)}>Annuler</button></div>
+      </div> : null}
+    </div> : null}
     {accounts.map(account => {
       const blocked = account.banned_until !== null && Date.parse(account.banned_until) > now;
       const access = blocked ? "Bloqué" : account.email_confirmed_at ? "Actif" : "E-mail à confirmer";
@@ -83,6 +121,10 @@ export function AdminClientAccounts({ accounts, total, page, query, now }: {
       return <article key={account.id} className="min-w-0 rounded-lg border border-sanispa-line bg-white p-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
+            {!account.shared_access ? <label className="mb-2 flex min-h-11 items-center gap-2 text-sm font-bold"><input type="checkbox"
+              disabled={busy} checked={selectedIds.includes(account.id)} onChange={event => {
+                setChecked(current => event.target.checked ? [...current,account.id] : current.filter(id => id !== account.id)); setBulkConfirm(false);
+              }} />Sélectionner {account.email}</label> : null}
             <h2 className="break-words font-bold">{account.name || account.email}</h2>
             {account.name ? <p className="break-all text-sm text-sanispa-steel">{account.email}</p> : null}
             {account.created_at ? <p className="mt-1 text-sm">Inscrit le <time dateTime={account.created_at}>{date.format(new Date(account.created_at))}</time></p> : null}
@@ -93,9 +135,9 @@ export function AdminClientAccounts({ accounts, total, page, query, now }: {
           {!account.shared_access ? <div className="flex flex-wrap gap-2">
             <button className={button} type="button" aria-expanded={selected === accessAction} disabled={busy}
               onClick={() => { setNotice(null); setConfirmation({ id: account.id, action: accessAction }); }}>{actions[accessAction].label}</button>
-            {!account.has_history ? <button className={`${button} border-red-200 text-red-800`} type="button"
+            <button className={`${button} border-red-200 text-red-800`} type="button"
               aria-expanded={selected === "delete"} disabled={busy}
-              onClick={() => { setNotice(null); setConfirmation({ id: account.id, action: "delete" }); }}>Supprimer</button> : null}
+              onClick={() => { setNotice(null); setConfirmation({ id: account.id, action: "delete" }); }}>Supprimer</button>
           </div> : null}
         </div>
         {selected ? <div className="mt-3 rounded-md bg-sanispa-ice p-3 text-sm">

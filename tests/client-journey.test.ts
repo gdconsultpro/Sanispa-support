@@ -148,7 +148,9 @@ test("confirmation returns to the questionnaire once, or to declaration on a dif
 test("a local visitor resumes the relevant stage and can keep the draft when signing into an existing account", () => {
   assert.equal(publicDeclarationResumePath("/diagnostic"), "/diagnostic");
   assert.equal(publicDeclarationResumePath("/questionnaire"), "/questionnaire");
-  assert.equal(publicDeclarationResumePath("/upload"), "/acces?next=diagnostic");
+  assert.equal(publicDeclarationResumePath("/upload"), "/upload");
+  assert.equal(publicDeclarationResumePath("/resume", "pompe"), "/resume");
+  assert.equal(publicDeclarationResumePath("/upload", "installation"), "/acces?next=diagnostic");
   const anonymous = fixture("fuite", { visible_leak: "Oui" });
   assert.equal(confirmedClientDestination(anonymous, "client@example.invalid"), "/questionnaire");
   assert.equal(confirmedClientDestination(anonymous, "client@example.invalid", false), "/espace-client");

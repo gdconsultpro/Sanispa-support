@@ -4,7 +4,7 @@ import { missingRequiredPhotos, normalizeDiagnostic, validateAnswers } from "./d
 import { missingContactFields } from "./diagnostic-contact";
 import type { ProblemType } from "./types";
 const text = z.string().max(500);
-export const draftSchema = z.object({
+export const draftInputSchema = z.object({
     name: text.default(""), phone: text.default(""), email: z.string().trim().toLowerCase().email(),
     address: text.default(""), postalCode: text.default(""), city: text.default(""),
     spaBrand: text.default(""), spaModel: text.default(""), spaYear: text.default(""),
@@ -16,10 +16,11 @@ export const draftSchema = z.object({
     ]),
     answers: z.record(z.union([z.string().max(3000), z.array(z.string().max(3000)).max(20)])).refine(v => Object.keys(v).length <= 60),
     photos: z.record(z.string().max(450000)).refine(v => Object.keys(v).length <= 5),
-    choice: z.enum(["intervention", "devis", "remote", ""]).default(""),
+    choice: z.enum(["intervention", "devis", "remote", "callback", ""]).default(""),
     paymentPlan: z.enum(["water", "photo", "guided", "premium", ""]).default(""),
     spaId: z.string().uuid().optional()
-}).transform(normalizeDiagnostic);
+});
+export const draftSchema = draftInputSchema.transform(normalizeDiagnostic);
 export function validateSubmission(input: unknown) {
     const p = draftSchema.parse(input);
     if (missingContactFields(p).length || !p.installationType)

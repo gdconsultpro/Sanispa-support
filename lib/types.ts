@@ -10,7 +10,7 @@ export type ProblemType =
   | "autre"
   | "demenagement"
   | "installation";
-export type ChoiceType = "intervention" | "devis" | "remote";
+export type ChoiceType = "intervention" | "devis" | "remote" | "callback";
 export type PaymentPlan = "photo" | "guided" | "premium" | "water";
 export type DiagnosticStatus =
   | "nouvelle"
@@ -45,6 +45,7 @@ export type DiagnosticDraft = CustomerInfo & {
   choice: ChoiceType | "";
   paymentPlan: PaymentPlan | "";
   diagnosticId?: string;
+  guestSubmission?: boolean;
   draftId?: string;
   version?: number;
   spaId?: string;

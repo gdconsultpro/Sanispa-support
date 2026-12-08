@@ -11,8 +11,8 @@ const states: Record<string,string> = {
 export const statusLabel = (status: string | null | undefined) => status ? states[status] ?? status : "Non renseigné";
 export const problemLabel = (problem: string) => problemTypes.find(p => p.value === problem)?.label ?? problem;
 export const photoLabel = (type: string) => photoRequirements.find(p => p.id === type)?.label ?? "Photo jointe";
-const choices: Record<string, string> = { intervention: "Demande d'intervention", devis: "Demande de devis", remote: "Assistance à distance" };
-const emailStates: Record<string, string> = { sent: "Envoyé", pending: "En attente d’envoi", error: "Échec — à relancer", test_fixture: "Donnée de test" };
+const choices: Record<string, string> = { intervention: "Demande d'intervention", devis: "Demande de devis", remote: "Assistance à distance", callback: "Demande de rappel téléphonique" };
+const emailStates: Record<string, string> = { sent: "Envoyé", pending: "En attente d’envoi", error: "Échec — à relancer", test_fixture: "Donnée de test", not_requested: "E-mail non renseigné" };
 export const choiceLabel = (choice: string | null | undefined) => choices[choice ?? ""] ?? "Non renseigné";
 export const emailStatusLabel = (status: string | null | undefined) => emailStates[status ?? ""] ?? "Non suivi";
 export const installationLabel = (installation: string | null | undefined) => installation === "interieur" ? "Intérieur" : installation === "exterieur" ? "Extérieur" : installation || "Non renseignée";

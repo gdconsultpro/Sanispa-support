@@ -25,7 +25,7 @@ export default function ResumeDraft() {
           const result = await restoreDraft(progress.draft.draftId);
           if (active) window.location.replace(result.step);
         } else if (active) {
-          window.location.replace(confirmed ? progress.step : publicDeclarationResumePath(progress.step));
+          window.location.replace(confirmed ? progress.step : publicDeclarationResumePath(progress.step, progress.draft.problemType));
         }
         return;
       }

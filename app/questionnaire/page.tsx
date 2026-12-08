@@ -43,7 +43,7 @@ export default function QuestionnairePage() {
       setSaving(true);
       if (!confirmed) {
         writeDraft({ ...draft, draftId: draft.draftId || crypto.randomUUID() }, "/upload");
-        router.push("/acces?next=diagnostic");
+        router.push("/upload");
         return;
       }
       await saveDraft(draft, "/upload");
@@ -108,7 +108,7 @@ export default function QuestionnairePage() {
           </p>
         ) : null}
         <Button disabled={saving} type="submit" className="w-full sm:w-auto">
-          {saving ? "Sauvegarde en cours…" : confirmed ? "Continuer vers les photos" : "Continuer vers mon compte"}
+          {saving ? "Sauvegarde en cours…" : "Continuer vers les photos"}
         </Button>
       </form>
     </AppShell>

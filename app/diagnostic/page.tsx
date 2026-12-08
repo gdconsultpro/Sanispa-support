@@ -234,7 +234,7 @@ function DiagnosticContent() {
           eyebrow="Étape 1"
           labels={installation ? ["Le projet", "Photos et vidéos", "La validation"] : moving ? ["Le transport", "Photos et vidéos", "La validation"] : undefined}
           title={installation ? "Préparer l’installation de mon spa" : moving ? "Préparer le déménagement de mon spa" : "Déclarer une panne"}
-          description={installation ? "Décrivez votre spa, son emplacement et le passage depuis le portail. Joignez des photos et, idéalement, une vidéo du trajet pour préparer la manutention et la mise en service." : moving ? "Décrivez le spa, le trajet et les accès aux deux adresses. Vos photos et vidéos permettront à SANISPA d’étudier la faisabilité et de préparer un devis. Aucune réservation ni facturation à cette étape." : accountEmail ? "Vous pourrez vérifier vos coordonnées avant l’envoi." : "Vous pourrez décrire la panne avant de créer votre compte."}
+          description={installation ? "Décrivez votre spa, son emplacement et le passage depuis le portail. Joignez des photos et, idéalement, une vidéo du trajet pour préparer la manutention et la mise en service." : moving ? "Décrivez le spa, le trajet et les accès aux deux adresses. Vos photos et vidéos permettront à SANISPA d’étudier la faisabilité et de préparer un devis. Aucune réservation ni facturation à cette étape." : accountEmail ? "Vous pourrez vérifier vos coordonnées avant l’envoi." : "Décrivez votre panne et envoyez votre demande sans créer de compte."}
         />
         <DraftSave draft={draft} step="/diagnostic" sync={Boolean(accountEmail && draft.email === accountEmail)} />
         <BackLink href="/espace-client" label="Retour à mon espace client" />
