@@ -70,7 +70,7 @@ export async function PATCH(request: Request, { params }: {
         }
         const { departments, ...partnerPayload } = payload;
         if (Object.keys(partnerPayload).length) {
-            const { error } = await supabase.from("partners").update({...partnerPayload,...(Object.keys(partnerPayload).some(k=>k!=="active")?{verification_status:"pending",verified_at:null,verified_by:null}:{})}).eq("id", id);
+            const { error } = await supabase.from("partners").update({...partnerPayload,...(Object.keys(partnerPayload).some(k=>k!=="active")?{verification_status:"pending",verified_at:null,verified_by:null}:{})}).eq("id", id).is("removed_at", null);
             if (error)
                 throw error;
         }
@@ -89,6 +89,7 @@ async function loadPartner(supabase: any, id: string) {
         .from("partners")
         .select("*, partner_departments(department)")
         .eq("id", id)
+        .is("removed_at", null)
         .single();
     if (error)
         throw error;

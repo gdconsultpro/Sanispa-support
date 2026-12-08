@@ -39,6 +39,14 @@ export default function Callback() {
           );
         const query = new URLSearchParams(window.location.search);
         const next = query.get("next");
+        // Optional signup can attach the visitor's request only with both the
+        // private browser proof and the same verified email address.
+        if (next === "compte" || next === "premium") {
+          try {
+            await fetch("/api/public/declarations/claim", { method: "POST",
+              headers: { Authorization: `Bearer ${data.session.access_token}` }, signal: AbortSignal.timeout(5000) });
+          } catch { /* Account access remains available if there is no guest request to attach. */ }
+        }
         const signupDraft = next === "diagnostic" ? query.get("draft") : null;
         if (signupDraft) {
           const { step } = await restoreDraft(signupDraft, { signup: true });

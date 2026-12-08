@@ -282,6 +282,7 @@ async function loadPartners(supabase: ReturnType<typeof getSupabaseAdmin>): Prom
         const { data, error } = await supabase
             .from("partners")
             .select("*, partner_departments(department)")
+            .is("removed_at", null)
             .order("company_name", { ascending: true });
         if (error)
             throw error;

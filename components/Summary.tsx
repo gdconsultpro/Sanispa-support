@@ -4,8 +4,9 @@ import type { DiagnosticDraft } from "@/lib/types";
 import { contactFields, contactLabels, missingContactFields, type ContactField } from "@/lib/diagnostic-contact";
 import { DiagnosticContactFields } from "./DiagnosticContactFields";
 
-export function DiagnosticSummary({ draft, contactEdit }: {
+export function DiagnosticSummary({ draft, contactEdit, hideContact = false }: {
   draft: DiagnosticDraft;
+  hideContact?: boolean;
   contactEdit?: {
     fields: readonly ContactField[];
     expanded: boolean;
@@ -39,7 +40,7 @@ export function DiagnosticSummary({ draft, contactEdit }: {
       </details> : null}
     </section>
 
-    <section id="coordonnees-declaration" aria-labelledby="contact-demande" className="scroll-mt-4 rounded-2xl border border-sanispa-line bg-white p-4 sm:p-5">
+    {!hideContact ? <section id="coordonnees-declaration" aria-labelledby="contact-demande" className="scroll-mt-4 rounded-2xl border border-sanispa-line bg-white p-4 sm:p-5">
       <h2 id="contact-demande" className="text-lg font-bold">Vos coordonnées</h2>
       {contactEdit && missingContactFields(draft).length ? <p className="mt-1 text-sm">Complétez les informations pour que SANISPA puisse vous contacter.</p> : null}
       {shownFields.length ? <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
@@ -51,7 +52,7 @@ export function DiagnosticSummary({ draft, contactEdit }: {
       {contactEdit ? <button type="button" onClick={contactEdit.toggle} aria-expanded={contactEdit.expanded} className="focus-ring mt-2 min-h-11 rounded px-1 text-sm font-bold underline">
         {contactEdit.expanded ? "Réduire les coordonnées" : "Modifier mes coordonnées"}
       </button> : null}
-    </section>
+    </section> : null}
   </div>;
 }
 

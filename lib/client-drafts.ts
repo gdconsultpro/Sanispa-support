@@ -3,8 +3,9 @@ import type { DiagnosticDraft } from "./types";
 export const draftSteps = ["/diagnostic", "/questionnaire", "/upload", "/resume"] as const;
 export type DraftStep = (typeof draftSteps)[number];
 export type SignupDraft = { id: string; step: DraftStep; payload: DiagnosticDraft };
-export function publicDeclarationResumePath(step: DraftStep) {
-  return step === "/diagnostic" || step === "/questionnaire" ? step : "/acces?next=diagnostic";
+export function publicDeclarationResumePath(step: DraftStep, problem?: string) {
+  return ["installation", "demenagement"].includes(problem || "") && (step === "/upload" || step === "/resume")
+    ? "/acces?next=diagnostic" : step;
 }
 
 export type DraftListItem = {

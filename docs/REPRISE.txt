@@ -101,3 +101,30 @@ Nouvelle référence d’interface : grandes cartes d’application d’équipem
   fictives locales : quatre rubriques, accès aux équipements et documents,
   déconnexion, pause/reprise, cartes de 166 px sur écran de 390 px, aucun
   débordement horizontal à 320 et 390 px. Aucun compte réel modifié.
+
+Finalisation du 8 décembre 2026 — lot en cours de publication :
+- Pannes : questionnaire et photos accessibles sans compte, puis trois choix :
+  technicien, rappel téléphonique ou boutique. Nom, téléphone et localisation
+  nécessaires au traitement ; e-mail facultatif. Confirmation immédiate à l’écran.
+- Aucun compte Auth n’est créé lors de la déclaration. Une proposition de compte
+  facultative vient ensuite. Les paiements restent suspendus.
+- Preuve visiteur privée HttpOnly, contrôles d’origine, limites de débit et soumission
+  atomique/idempotente ; photos privées, aucun envoi automatique aux partenaires.
+- Rattachement ultérieur uniquement avec preuve du navigateur et même e-mail vérifié.
+- Administration clients : suppression possible avec historique ; coordonnées
+  structurées anonymisées, profil supprimé, sessions révoquées, compte Auth supprimé
+  en conservant une ligne technique pour les références documentaires. Les dossiers,
+  documents privés et références historiques restent. Le contenu des pièces jointes
+  n’est pas réécrit. Un échec Auth reste signalé et peut être réessayé.
+- Suppression multiple : cases individuelles et sélection des comptes supprimables
+  affichés (25 maximum), confirmation nominative, bilan des éventuels échecs.
+  Les identités possédant un accès administrateur ou partenaire sont protégées.
+- Partenaires : retrait de la liste même avec historique ; entreprise et accès
+  désactivés, dossiers/interventions/achats/documents conservés. Une ligne d’archive
+  empêche de casser les références. Aucun compte de connexion partagé n’est détruit.
+- Validation locale : compilation Next réussie, ESLint sans erreur (deux avertissements
+  img préexistants). Parcours rappel et technicien vérifiés intégralement dans le
+  navigateur avec une base fictive, sans compte ni e-mail. Tests de permissions,
+  d’idempotence, de conservation des documents et de suppression multiple.
+- Aucun client ni partenaire réel supprimé pour les tests.
+- L’audit connecté des espaces client et pro reste à compléter après ce lot.

@@ -42,14 +42,16 @@ export function SpaIllustration({ kind }: { kind: SpaIllustrationKind }) {
 
 type CardProps = {
   title: string; description: string; illustration: SpaIllustrationKind;
-  detail?: string; status?: string;
-} & ({ href: string; onClick?: never } | { onClick: () => void; href?: never });
+  detail?: string; status?: string; selected?: boolean; external?: boolean;
+} & ({ href: string; onClick?: () => void } | { onClick: () => void; href?: never });
 
-export function SpaActionCard({ title, description, illustration, detail, status, ...action }: CardProps) {
+export function SpaActionCard({ title, description, illustration, detail, status, selected, external, ...action }: CardProps) {
   const content = <><span className="spa-action-visual"><SpaIllustration kind={illustration} /></span>
     <span className="spa-action-copy">{detail || status ? <span className="spa-action-meta">{detail ? <span className="spa-action-detail">{detail}</span> : null}{status ? <span className="spa-action-status">{status}</span> : null}</span> : null}
       <span className="spa-action-title">{title}</span><span className="spa-action-description">{description}</span>
     </span><ChevronRight className="spa-action-chevron" size={22} aria-hidden="true" /></>;
-  return action.href !== undefined ? <Link href={action.href} className="spa-action-card focus-ring">{content}</Link>
-    : <button type="button" onClick={action.onClick} className="spa-action-card focus-ring">{content}</button>;
+  return action.href !== undefined ? external
+    ? <a href={action.href} target="_blank" rel="noreferrer" onClick={action.onClick} className="spa-action-card focus-ring">{content}</a>
+    : <Link href={action.href} onClick={action.onClick} className="spa-action-card focus-ring">{content}</Link>
+    : <button type="button" onClick={action.onClick} aria-pressed={selected} className="spa-action-card focus-ring">{content}</button>;
 }

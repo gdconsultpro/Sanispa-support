@@ -23,6 +23,7 @@ export type PartnerLeadRecipient = {
   email: string;
 };
 export type DiagnosticEmailPayload = {
+  guest?: boolean;
   dossierReference?: string;
   diagnosticId: string;
   customer: {
@@ -482,6 +483,14 @@ function buildDiagnosticEmail(payload: DiagnosticEmailPayload) {
   `;
 }
 function buildCustomerConfirmationEmail(payload: DiagnosticEmailPayload) {
+  if (payload.guest) return `<div style="font-family:Arial,Helvetica,sans-serif;color:#0a2342;line-height:1.6;max-width:720px">
+    <h1>Votre demande est bien enregistrée</h1>
+    <p>Bonjour ${escapeHtml(payload.customer.name)},</p>
+    <p>Dossier n°<strong>${escapeHtml(payload.dossierReference || "Référence en cours")}</strong></p>
+    <p>${escapeHtml(problemLabel(payload.problemType))} · ${escapeHtml(choiceLabel(payload.choice))}</p>
+    <p>${payload.choice === "callback" ? "SANISPA a reçu votre demande de rappel et pourra vous contacter au numéro indiqué." : "SANISPA va examiner votre demande pour préparer votre mise en relation avec un technicien."}</p>
+    <p>Vous n’avez rien à valider dans cet e-mail. Aucun compte ni abonnement n’a été créé. Conservez votre numéro de dossier pour tout échange avec SANISPA.</p>
+    <p>SANISPA Support</p></div>`;
   const baseUrl = new URL(process.env.NEXT_PUBLIC_APP_URL || payload.appUrl || "https://support.sani-spa.fr").origin;
   const firstName = payload.customer.name.split(" ")[0] || "Client SANISPA";
   const espaceClientUrl = `${baseUrl}/espace-client`;

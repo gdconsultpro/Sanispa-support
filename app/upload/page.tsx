@@ -3,6 +3,7 @@ import { missingRequiredPhotos, normalizeDiagnostic, updateDiagnosticAnswer } fr
 import { DiagnosticQuestion } from "@/components/DiagnosticQuestion";
 import { compressPhoto } from "@/lib/compress-photo";
 import { MovingMedia } from "@/components/MovingMedia";
+import { useClientSession } from "@/components/SessionPrivacy";
 import { Camera } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -13,8 +14,9 @@ import { BackLink } from "@/components/BackLink";
 import { StepHeader } from "@/components/StepHeader";
 import { getPhotoRequirements, isPhotoRequired, photoUnavailableQuestion } from "@/lib/questions";
 import { DiagnosticDraft } from "@/lib/types";
-import { emptyDraft, readDraft, saveDraft } from "@/lib/storage";
+import { emptyDraft, readDraft, saveDraft, writeDraft } from "@/lib/storage";
 export default function UploadPage() {
+    const confirmed = Boolean(useClientSession()?.user.email_confirmed_at);
     const router = useRouter();
     const [draft, setDraft] = useState<DiagnosticDraft>(emptyDraft);
     const [mediaProcessing, setMediaProcessing] = useState(false);
@@ -58,7 +60,8 @@ export default function UploadPage() {
             return;
         }
         try {
-            await saveDraft(draft, "/resume");
+            if (confirmed) await saveDraft(draft, "/resume");
+            else writeDraft(draft, "/resume");
             router.push("/resume");
         }
         catch (e) {
@@ -67,7 +70,7 @@ export default function UploadPage() {
     }
     return (<AppShell compact declarationFlow>
       <StepHeader labels={feasibility ? [installation ? "Le projet" : "Le transport", "Photos et vidéos", "La validation"] : undefined} eyebrow={feasibility ? "Étape 2" : "Étape 3"} title={feasibility ? "Mon dossier de faisabilité : photos et vidéos" : "Photos du spa"} description="Les photos marquées d’un * sont obligatoires. Formats acceptés : JPG, PNG ou WebP, 20 Mo maximum par photo, 5 photos maximum. Ne démontez rien pour prendre une photo ; laissez les éléments inaccessibles de côté. Elles sont réduites automatiquement. Attendez la confirmation de sauvegarde avant de quitter la page."/>
-      <DraftSave draft={draft} step="/upload"/>
+      <DraftSave draft={draft} step="/upload" sync={confirmed}/>
       <BackLink href={feasibility ? "/diagnostic" : "/questionnaire"}/>
       {feasibility && draft.draftId ? <MovingMedia installation={installation} draftId={draft.draftId} onBusyChange={setMediaProcessing} /> : null}
 

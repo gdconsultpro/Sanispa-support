@@ -449,8 +449,8 @@ export function PartnerAdmin({
             ) : null}
             {deleteId === partner.id ? (
               <div id={`supprimer-${partner.id}`} className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-                <p className="font-bold">Supprimer définitivement {partner.company_name} ?</p>
-                <p className="mt-1">La fiche et les accès à cette entreprise seront supprimés.</p>
+                <p className="font-bold">Retirer {partner.company_name} des partenaires ?</p>
+                <p className="mt-1">L’entreprise sera retirée de la liste et ses accès seront désactivés. Les interventions, achats et documents existants seront conservés dans l’historique. Les comptes de connexion partagés seront conservés.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" disabled={saving} onClick={() => void deletePartner(partner)}
                     className="focus-ring min-h-11 rounded-md bg-red-800 px-3 py-2 font-bold text-white disabled:opacity-50">

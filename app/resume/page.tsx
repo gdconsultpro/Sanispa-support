@@ -10,6 +10,8 @@ import { DraftSave } from "@/components/DraftSave";
 import { MovingMedia } from "@/components/MovingMedia";
 import { StepHeader } from "@/components/StepHeader";
 import { DiagnosticSummary } from "@/components/Summary";
+import { PublicBreakdownSummary } from "@/components/PublicBreakdownSummary";
+import { useClientSession } from "@/components/SessionPrivacy";
 import { paymentsPaused } from "@/lib/commercial-mode";
 import { normalizeDiagnostic, updateDiagnosticAnswer } from "@/lib/diagnostic-answers";
 import { missingContactFields, type ContactField } from "@/lib/diagnostic-contact";
@@ -24,6 +26,7 @@ const options = [
 const section = "min-w-0 rounded-2xl border border-sanispa-line bg-white p-4 sm:p-5";
 
 export default function ResumePage() {
+  const confirmed = Boolean(useClientSession()?.user.email_confirmed_at);
   const router = useRouter();
   const [draft, setDraft] = useState<DiagnosticDraft>(emptyDraft);
   const [error, setError] = useState("");
@@ -35,7 +38,7 @@ export default function ResumePage() {
   useEffect(() => {
     const stored = readDraft();
     if (stored.diagnosticId) {
-      router.replace(`/confirmation?id=${encodeURIComponent(stored.diagnosticId)}`);
+      router.replace(`${stored.guestSubmission ? "/demande-envoyee" : "/confirmation"}?id=${encodeURIComponent(stored.diagnosticId)}`);
       return;
     }
     if (!stored.problemType) {
@@ -95,6 +98,7 @@ export default function ResumePage() {
   }
 
   if (!draft.problemType) return <AppShell compact declarationFlow><p role="status">Chargement de votre demande…</p></AppShell>;
+  if (!confirmed && !feasibility) return <PublicBreakdownSummary initial={draft} />;
 
   return <AppShell compact declarationFlow>
     <div className="mx-auto max-w-3xl">
