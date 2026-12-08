@@ -42,7 +42,7 @@ export function PartnerNavigation({ current, selection, onWorkspaceView }: {
             onWorkspaceView(localViews[label as keyof typeof localViews]);
           } : undefined}
           className="grid min-h-11 min-w-0 place-items-center break-words rounded-md px-1.5 py-2 text-center text-xs font-bold text-[#e2eef5] sm:px-2 sm:text-sm">
-          {technician && label === "Interventions" ? "Mes interventions" : label}
+          {technician && label === "Ma journée" ? "Mon planning" : technician && label === "Interventions" ? "Mes interventions" : label}
         </Link>
       ))}
     </nav>

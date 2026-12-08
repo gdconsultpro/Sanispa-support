@@ -3,11 +3,11 @@ import { z } from "zod";
 import { problemLabel } from "@/lib/display-labels";
 import { apiError, HttpError } from "@/lib/http";
 import { requirePartnerPlanner } from "@/lib/partner-auth";
-import { partnerDayRange, type PartnerDay, type PartnerDayAppointment } from "@/lib/partner-day";
+import { partnerDayRange, partnerCalendarRange, type PartnerDay, type PartnerDayAppointment } from "@/lib/partner-day";
 import { partnerClientAddress, type PrivatePartnerClient, type SanispaPartnerVisit } from "@/lib/partner-planner";
 import { privateWorkStatus, sanispaWorkStatus } from "@/lib/partner-workspace";
 
-const scheduleViews = z.enum(["today", "upcoming", "history"]);
+const scheduleViews = z.enum(["today", "week", "upcoming", "history"]);
 const scheduleCursor = z.object({ start: z.string().datetime({ offset: true }), id: z.string().uuid() });
 const pageSize = 30;
 const headers = { "Cache-Control": "private, no-store" };
@@ -17,12 +17,15 @@ export async function GET(request: Request) {
   try {
     const { partner, technicianId, supabase } = await requirePartnerPlanner(request);
     const now = new Date();
-    const { day, from, to } = partnerDayRange(now);
+    const today = partnerDayRange(now).day;
     const params = new URL(request.url).searchParams;
     const view = scheduleViews.parse(params.get("view") ?? "today");
     const category = params.has("categorie") ? z.enum(["sav", "installation"]).parse(params.get("categorie")) : null;
+    const calendar = view === "today" || view === "week";
+    const selected = params.has("day") ? z.string().date().parse(params.get("day")) : today;
+    const { day, from, to, days } = partnerCalendarRange(selected, view === "week" ? "week" : "today");
     const personal = partner.role !== "owner";
-    if (!personal && view !== "today") throw new HttpError(400, "Utilisez le planning de l’équipe.");
+    if (!personal && !calendar) throw new HttpError(400, "Utilisez le planning de l’équipe.");
     if (personal && !technicianId)
       return NextResponse.json({ day, scope: "unlinked", appointments: [] } satisfies PartnerDay, { headers });
     const scope = personal ? "personal" : "team";
@@ -44,7 +47,7 @@ export async function GET(request: Request) {
       privateVisits = privateVisits.eq("technician_id", technicianId);
       sanispaVisits = sanispaVisits.eq("technician_id", technicianId);
     }
-    if (view === "today") {
+    if (calendar) {
       privateVisits = privateVisits.lt("starts_at", to).gt("ends_at", from);
       sanispaVisits = sanispaVisits.lt("starts_at", to).gt("ends_at", from);
     } else {
@@ -57,12 +60,15 @@ export async function GET(request: Request) {
         sanispaVisits = sanispaVisits.or(`starts_at.${op}.${cursor.start},and(starts_at.eq.${cursor.start},diagnostic_id.${op}.${cursor.id})`);
       }
     }
-    const [privateRows, sanispaRows, lines] = await Promise.all([
+    const [privateRows, sanispaRows, lines, absences] = await Promise.all([
       privateVisits.order("starts_at", { ascending }).order("id", { ascending }),
       sanispaVisits.order("starts_at", { ascending }).order("diagnostic_id", { ascending }),
       scope === "team" ? supabase.from("partner_planning_technicians").select("id,name").eq("partner_id", partner.id) : null,
+      personal && technicianId && calendar ? supabase.from("partner_technician_absences")
+        .select("id,starts_at,ends_at,label").eq("partner_id", partner.id).eq("technician_id", technicianId)
+        .lt("starts_at", to).gt("ends_at", from).order("starts_at").order("id") : null,
     ]);
-    if (privateRows.error || sanispaRows.error || lines?.error) throw privateRows.error || sanispaRows.error || lines?.error;
+    if (privateRows.error || sanispaRows.error || lines?.error || absences?.error) throw privateRows.error || sanispaRows.error || lines?.error || absences?.error;
     const names = new Map((lines?.data ?? []).map(row => [row.id, row.name]));
     const appointments: PartnerDayAppointment[] = [
       ...privateRows.data!.map(row => {
@@ -90,7 +96,7 @@ export async function GET(request: Request) {
         };
       }),
     ].sort((a, b) => (ascending ? 1 : -1) * (Date.parse(a.starts_at) - Date.parse(b.starts_at) || a.id.localeCompare(b.id)));
-    const more = view !== "today" && appointments.length > pageSize;
-    return NextResponse.json({ day, scope, appointments: more ? appointments.slice(0, pageSize) : appointments, more } satisfies PartnerDay, { headers });
+    const more = !calendar && appointments.length > pageSize;
+    return NextResponse.json({ day, scope, appointments: more ? appointments.slice(0, pageSize) : appointments, more, ...(calendar ? { days, absences: absences?.data ?? [] } : {}) } satisfies PartnerDay, { headers });
   } catch (error) { return apiError(error); }
 }
