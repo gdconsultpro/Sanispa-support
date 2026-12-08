@@ -29,14 +29,14 @@ const linkClass = "focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-
 const fieldClass = "mt-1 w-full min-w-0 border border-sanispa-line bg-white px-3 py-2 text-base text-sanispa-blue";
 const card = "min-w-0 rounded-2xl border border-sanispa-line bg-white p-4 shadow-soft sm:p-5";
 
-export function PartnerAppointments(props: { personalSchedule?: boolean }) {
+export function PartnerAppointments(props: { personalSchedule?: boolean; daily?: boolean }) {
   const category = useServiceCategory();
-  return <CategorizedAppointments key={props.personalSchedule?category:"calendar"} {...props} />;
+  return <CategorizedAppointments key={props.personalSchedule?category:props.daily?"daily":"calendar"} {...props} />;
 }
 
-function CategorizedAppointments({ personalSchedule = false }: { personalSchedule?: boolean }) {
+function CategorizedAppointments({ personalSchedule = false, daily = false }: { personalSchedule?: boolean; daily?: boolean }) {
   const category = useServiceCategory();
-  const [view, setView] = useState<ScheduleView>(personalSchedule ? "upcoming" : "week");
+  const [view, setView] = useState<ScheduleView>(personalSchedule ? "upcoming" : daily ? "today" : "week");
   const [selectedDay,setSelectedDay]=useState(()=>partnerDayRange(new Date()).day);
   const [editingAbsence,setEditingAbsence]=useState(false);
   const [removingAbsence,setRemovingAbsence]=useState<string|null>(null);
@@ -50,7 +50,8 @@ function CategorizedAppointments({ personalSchedule = false }: { personalSchedul
   usePartnerLiveRefresh(setRevision,!cursor && !loading && !editingAbsence && !removingAbsence && !savingAbsence);
   useEffect(() => {
     const controller = new AbortController();
-    const query = new URLSearchParams({ view, day:selectedDay });
+    const query = new URLSearchParams({ view });
+    if(!daily)query.set("day",selectedDay);
     if(personalSchedule)query.set("categorie",category);
     if (cursor) {
       query.set("start", cursor.starts_at);
@@ -66,7 +67,7 @@ function CategorizedAppointments({ personalSchedule = false }: { personalSchedul
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [view, cursor, revision, category, selectedDay, personalSchedule]);
+  }, [view, cursor, revision, category, selectedDay, personalSchedule, daily]);
 
   function refresh(next = view) {
     setWorkspace(null);
@@ -111,12 +112,13 @@ function CategorizedAppointments({ personalSchedule = false }: { personalSchedul
   return <AppShell compact>
     {personalSchedule ? <PartnerNavigation current="Interventions" /> : null}
     <header className="mb-4">
-      <h1 className="text-3xl font-bold">{personalSchedule ? "Mes interventions" : "Mon planning"}</h1>
+      <h1 className="text-3xl font-bold">{personalSchedule ? "Mes interventions" : daily ? "Ma journée" : "Mon planning"}</h1>
       {!personalSchedule && workspace ? <p className="mt-1 capitalize">{view==="week"?"Du ":""}{dateLabel.format(new Date(workspace.day+"T12:00:00Z"))}{view==="week"&&workspace.days?.length?" au "+dateLabel.format(new Date(workspace.days.at(-1)+"T12:00:00Z")):""}</p>:null}
     </header>
     {!cursor ? <p className="mb-3 text-xs text-sanispa-steel">Planning actualisé automatiquement chaque minute et à votre retour sur l’application.</p> : null}
     {workspace?.scope === "personal" ? <PartnerPushControl /> : null}
-    {!personalSchedule?<section className="mb-4 grid gap-3" aria-label="Période de mon planning">
+    {daily?<div className="mb-4"><ButtonLink variant="secondary" href="/partenaire/planning?periode=week">Voir mon planning de la semaine</ButtonLink></div>:null}
+    {!personalSchedule&&!daily?<section className="mb-4 grid gap-3" aria-label="Période de mon planning">
       <div className="flex flex-wrap gap-2"><Button type="button" variant={view==="today"?"primary":"secondary"} disabled={editingAbsence||savingAbsence||Boolean(removingAbsence)} aria-pressed={view==="today"} onClick={()=>refresh("today")}>Jour</Button><Button type="button" variant={view==="week"?"primary":"secondary"} disabled={editingAbsence||savingAbsence||Boolean(removingAbsence)} aria-pressed={view==="week"} onClick={()=>refresh("week")}>Semaine</Button></div>
       <div className="flex flex-wrap items-end gap-2">
         <Button type="button" disabled={editingAbsence||savingAbsence||Boolean(removingAbsence)} variant="secondary" aria-label={view==="week"?"Semaine précédente":"Jour précédent"} onClick={()=>{setSelectedDay(day=>shiftPartnerDay(day,view==="week"?-7:-1));refresh();}}>‹</Button>
@@ -173,9 +175,9 @@ function CategorizedAppointments({ personalSchedule = false }: { personalSchedul
           setLoading(true);
           setCursor({ starts_at: last.starts_at, id: last.id });
         }}>{loading ? "Chargement…" : "Voir plus d’interventions"}</Button> : null}
-        <Button type="button" disabled={editingAbsence||savingAbsence||Boolean(removingAbsence)} variant="secondary" onClick={() => refresh()}>{personalSchedule ? "Actualiser mes interventions" : "Actualiser mon planning"}</Button>
+        <Button type="button" disabled={editingAbsence||savingAbsence||Boolean(removingAbsence)} variant="secondary" onClick={() => refresh()}>{personalSchedule ? "Actualiser mes interventions" : daily ? "Actualiser ma journée" : "Actualiser mon planning"}</Button>
       </div>
     </> : null}
-    {!personalSchedule ? <div className="mt-6"><PartnerNavigation current="Ma journée" /></div> : null}
+    {!personalSchedule ? <div className="mt-6"><PartnerNavigation current={daily?"Ma journée":"Planning"} /></div> : null}
   </AppShell>;
 }

@@ -20,7 +20,7 @@ const links = [
   ["Mon compte", partnerAccountPath],
 ] as const;
 
-const fieldLinks = ["Ma journée", "Interventions", "Visio", "Mon compte"];
+const fieldLinks = ["Ma journée", "Planning", "Interventions", "Visio", "Mon compte"];
 const localViews = { Planning: "agenda", Carte: "map", Clients: "clients", Stock: "stock" } as const;
 
 export function PartnerNavigation({ current, selection, onWorkspaceView }: {
@@ -32,9 +32,9 @@ export function PartnerNavigation({ current, selection, onWorkspaceView }: {
   if (access.status === "checking") return null;
   const visible = technician ? links.filter(([label]) => fieldLinks.includes(label)) : links;
   return (
-    <nav aria-label="Espace partenaire" className={`partner-navigation mb-5 grid gap-1 rounded-xl p-1.5 ${technician ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3 sm:grid-cols-5 xl:grid-cols-10"}`}>
+    <nav aria-label="Espace partenaire" className={`partner-navigation mb-5 grid gap-1 rounded-xl p-1.5 ${technician ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-3 sm:grid-cols-5 xl:grid-cols-10"}`}>
       {visible.map(([label, href]) => (
-        <Link key={href} href={label === "Planning" ? workspacePath("agenda", selection) : label === "Carte" ? workspacePath("map", selection)
+        <Link key={href} href={technician && label === "Planning" ? "/partenaire/planning" : label === "Planning" ? workspacePath("agenda", selection) : label === "Carte" ? workspacePath("map", selection)
           : label === "Interventions" ? workspacePath("list", selection) : href} aria-current={current === label ? "page" : undefined}
           onClick={onWorkspaceView && Object.hasOwn(localViews, label) ? event => {
             if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return;
@@ -42,7 +42,7 @@ export function PartnerNavigation({ current, selection, onWorkspaceView }: {
             onWorkspaceView(localViews[label as keyof typeof localViews]);
           } : undefined}
           className="grid min-h-11 min-w-0 place-items-center break-words rounded-md px-1.5 py-2 text-center text-xs font-bold text-[#e2eef5] sm:px-2 sm:text-sm">
-          {technician && label === "Ma journée" ? "Mon planning" : technician && label === "Interventions" ? "Mes interventions" : label}
+          {technician && label === "Planning" ? "Mon planning" : technician && label === "Interventions" ? "Mes interventions" : label}
         </Link>
       ))}
     </nav>
