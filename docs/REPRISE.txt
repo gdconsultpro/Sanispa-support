@@ -230,3 +230,29 @@ Correction après retour utilisateur du 8 décembre 2026 :
   données fictives : jour courant seul pour le responsable et pour le technicien,
   passage à la semaine et retour à Ma journée sans conserver la vue semaine.
   Aucun compte ni rendez-vous réel modifié.
+
+Intervenants et accès facultatifs — retour utilisateur du 8 décembre 2026 :
+- L’inscription demande le nombre de personnes qui interviennent (1 à 50), avec
+  1 par défaut. Un intervenant seul travaille avec son compte responsable ; sa
+  ligne de planning reprend son nom, sans identité technicien créée en plus.
+- L’effectif du planning et les comptes de connexion sont distincts : aucun ajout
+  d’intervenant ne crée automatiquement un compte ni n’envoie d’invitation.
+- Mon compte du responsable affiche Intervenants et accès facultatifs : liste,
+  ajout nommé, retrait confirmé et activation facultative d’un accès par e-mail.
+  Les accès techniques de gestion restent vérifiés côté serveur.
+- Retrait : ligne archivée, invitations en attente annulées, accès partenaire du
+  technicien désactivé et rattachement supprimé. Identité Auth, dossiers, documents
+  et historique conservés. Les rendez-vous à venir gardent leurs dates et sont
+  placés sans technicien, à réaffecter par le responsable ; aucun e-mail client de
+  modification/annulation n’est déclenché. Les références historiques à la ligne
+  archivée gardent son nom ; aucune nouvelle affectation n’est possible sur elle.
+- Les lignes retirées sont exclues des invitations, disponibilités et suggestions.
+  Les anciennes lignes restent visibles pour l’historique concerné et ne peuvent
+  recevoir de nouveau créneau. Requêtes de création/retrait répétées sans doublon.
+- Gestion disponible après validation de l’entreprise ; aucun paiement activé.
+- Validation : 266 tests réussis, TypeScript et compilation Next réussis, ESLint
+  sans erreur (deux avertissements img préexistants). Parcours navigateur sur une
+  base fictive : Mon compte ouvert avec un intervenant et zéro accès technicien,
+  ajout d’un second sans identité ni invitation, retrait confirmé et retour à un
+  intervenant ; formulaire d’accès personnel ouvert uniquement sur demande.
+- Aucun compte réel, intervenant réel ni rendez-vous réel modifié pour les tests.

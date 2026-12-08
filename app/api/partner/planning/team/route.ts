@@ -14,9 +14,9 @@ export async function GET(request: Request) {
   try {
     const { partner, supabase, user } = await requirePartnerPlanningOwner(request);
     const [lines, members] = await Promise.all([
-      supabase.from("partner_planning_technicians").select("id,name").eq("partner_id", partner.id).order("name").order("id"),
+      supabase.from("partner_planning_technicians").select("id,name").eq("partner_id", partner.id).eq("active",true).order("name").order("id"),
       supabase.from("partner_users").select("user_id,contact_name,active,technician_id").eq("partner_id", partner.id)
-        .eq("role", "technician").order("contact_name").order("user_id"),
+        .eq("role", "technician").eq("active",true).order("contact_name").order("user_id"),
     ]);
     if (lines.error || members.error) throw lines.error || members.error;
     const names = new Map<string, number>();

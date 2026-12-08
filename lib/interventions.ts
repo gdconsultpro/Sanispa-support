@@ -31,6 +31,7 @@ export async function loadIntervention(supabase: any, id: string) {
   return { appointment: appointment.data, reports: reports.data ?? [], invoices: documents.data ?? [] };
 }
 export function interventionError(error: { message?: string }) {
+  if(error.message?.includes("TECHNICIAN_RETIRED"))return new HttpError(409,"Cet intervenant a été retiré. Choisissez un intervenant actif.");
   const code = error.message || "";
   if (code.includes("TECHNICIAN_SLOT_OCCUPIED")) return new HttpError(409, "Ce technicien a déjà un rendez-vous sur ce créneau.");
   if (code.includes("TECHNICIAN_ABSENT")) return new HttpError(409, "Ce technicien est absent sur ce créneau.");

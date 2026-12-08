@@ -22,7 +22,7 @@ export function PlannerTechnicianSelect({ team, selected }: { team: PlannerTechn
     <label htmlFor={id} className="mb-1 block text-sm font-bold">Technicien</label>
     <select id={id} name="technician_id" className={inputClass} defaultValue={selected ?? ""}>
       <option value="">À affecter</option>
-      {team.map(technician => <option key={technician.id} value={technician.id}>{technician.name}</option>)}
+      {team.map(technician => <option key={technician.id} value={technician.id} disabled={technician.active===false}>{technician.name}</option>)}
     </select>
   </div>;
 }
@@ -68,7 +68,7 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
   const end = +range.to;
   const elapsed = end - start;
   const length = elapsed / hour;
-  const rows = [{ id: "", name: "À affecter" }, ...team].filter(row => technicianFilter === "all" || row.id === technicianFilter);
+  const rows = [{ id: "", name: "À affecter", active:true }, ...team.filter(member=>member.active!==false||appointments.some(item=>item.technician_id===member.id))].filter(row => technicianFilter === "all" || row.id === technicianFilter);
   const focusStart = +plannerDay(focusedDay);
   const focusEnd = +plannerDay(focusedDay, 1);
   const firstVisit = occupied.find(appointment => Date.parse(appointment.starts_at) >= focusStart && Date.parse(appointment.starts_at) < focusEnd)?.starts_at;
@@ -318,19 +318,19 @@ export function PartnerScheduleGrid({ day, period, appointments, occupied, techn
                 backgroundSize: `${columnWidth}px 100%`,
               }}
               onDragOver={event => {
-                if (busy || !drag.current && !event.dataTransfer.types.includes(dragType)) return;
+                if (busy || row.active===false || !drag.current && !event.dataTransfer.types.includes(dragType)) return;
                 event.preventDefault();
                 event.dataTransfer.dropEffect = "move";
                 setOver(row.id);
               }}
-              onDrop={event => drop(event, row.id)}>
+              onDrop={event => {if(row.active!==false)drop(event,row.id);}}>
               <div className="absolute inset-0 flex">
                 {Array.from({ length }, (_, index) => {
                   const hourStart = start + index * hour;
                   const firstFree = [0, 0.25, 0.5, 0.75].map(fraction => timelineQuarter(hourStart, fraction)).find(free);
                   const label = firstFree === undefined ? undefined
                     : `${booking ? "Choisir le créneau de" : "Créer un rendez-vous à"} ${plannerTime(new Date(firstFree).toISOString())} · ${row.name}${period === "week" ? " · " + weekDayLabel.format(new Date(firstFree)) : ""}`;
-                  return <button type="button" key={hourStart} aria-label={label} disabled={busy || firstFree === undefined}
+                  return <button type="button" key={hourStart} aria-label={label} disabled={busy || row.active===false || firstFree === undefined}
                     className="focus-ring flex shrink-0 items-center justify-center text-lg font-bold text-transparent hover:bg-sanispa-ice hover:text-sanispa-blue focus-visible:bg-sanispa-ice focus-visible:text-sanispa-blue disabled:pointer-events-none"
                     style={{ width: columnWidth }}
                     title={label}

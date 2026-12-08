@@ -21,6 +21,7 @@ export async function POST(request:Request){
     const prepared=await supabase.rpc("prepare_partner_team_invitation",{p_id:id,p_partner:partner.id,p_actor:user.id,p_technician:fields.technician_id,p_name:fields.name,p_email:fields.email,p_hash:hash(secret)});
     if(prepared.error?.message==="TECHNICIAN_LINE_LINKED")throw new HttpError(409,"Cette ligne possède déjà un compte. Gérez son rattachement avant de la réutiliser.");
     if(prepared.error?.message==="TECHNICIAN_NOT_FOUND")throw new HttpError(404,"Cette ligne de technicien n’existe plus.");
+    if(prepared.error?.message.includes("TECHNICIAN_RETIRED"))throw new HttpError(409,"Cet intervenant a été retiré. Actualisez votre équipe.");
     if(prepared.error)throw prepared.error;
     // The one-time sign-in token is delivered only to the invited address.
     // It is never returned to the company manager or used to change a password.

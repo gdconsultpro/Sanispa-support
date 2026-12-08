@@ -83,7 +83,7 @@ export type SanispaPartnerVisit = ScheduledVisit & MapPosition & {
   diagnostic: Omit<PendingPartnerDossier, "id">;
 };
 
-export type PlannerTechnician = { id: string; name: string };
+export type PlannerTechnician = { id: string; name: string; active?: boolean };
 export type PlannerSlot = { startsAt: string; technicianId: string | null };
 export type PlannerAppointment = ScheduledVisit & {
   id: string;
