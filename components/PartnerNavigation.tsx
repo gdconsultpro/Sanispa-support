@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useProfessionalAccount } from "./ProfessionalAccountLink";
 import { partnerDayPath } from "@/lib/partner-day";
 import { partnerAccountPath } from "@/lib/partner-navigation";
-import { partnerClientsPath, partnerMapPath, partnerStockPath } from "@/lib/partner-planner";
+import { partnerClientsPath, partnerMapPath } from "@/lib/partner-planner";
 import { workspacePath, type WorkspaceSelection } from "@/lib/partner-workspace";
 
 const links = [
@@ -13,18 +13,17 @@ const links = [
   ["Planning", "/partenaire/planning"],
   ["Carte", partnerMapPath],
   ["Interventions", "/partenaire/interventions"],
+  ["Suivi dossiers & pièces", "/partenaire/suivi"],
   ["Clients", partnerClientsPath],
-  ["Stock", partnerStockPath],
   ["Demandes", "/partenaire/leads"],
-  ["Visio", "/partenaire/visio"],
   ["Mon compte", partnerAccountPath],
 ] as const;
 
-const fieldLinks = ["Ma journée", "Planning", "Interventions", "Visio", "Mon compte"];
+const fieldLinks = ["Ma journée", "Planning", "Interventions", "Mon compte"];
 const localViews = { Planning: "agenda", Carte: "map", Clients: "clients", Stock: "stock" } as const;
 
 export function PartnerNavigation({ current, selection, onWorkspaceView }: {
-  current?: (typeof links)[number][0]; selection?: WorkspaceSelection;
+  current?: (typeof links)[number][0] | "Visio" | "Stock"; selection?: WorkspaceSelection;
   onWorkspaceView?: (view: typeof localViews[keyof typeof localViews]) => void;
 }) {
   const access = useProfessionalAccount();
@@ -32,10 +31,10 @@ export function PartnerNavigation({ current, selection, onWorkspaceView }: {
   if (access.status === "checking") return null;
   const visible = technician ? links.filter(([label]) => fieldLinks.includes(label)) : links;
   return (
-    <nav aria-label="Espace partenaire" className={`partner-navigation mb-5 grid gap-1 rounded-xl p-1.5 ${technician ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-3 sm:grid-cols-5 xl:grid-cols-10"}`}>
+    <nav aria-label="Espace partenaire" className={`partner-navigation mb-5 grid gap-1 rounded-xl p-1.5 ${technician ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3 sm:grid-cols-3 xl:grid-cols-9"}`}>
       {visible.map(([label, href]) => (
         <Link key={href} href={technician && label === "Planning" ? "/partenaire/planning" : label === "Planning" ? workspacePath("agenda", selection) : label === "Carte" ? workspacePath("map", selection)
-          : label === "Interventions" ? workspacePath("list", selection) : href} aria-current={current === label ? "page" : undefined}
+          : label === "Interventions" ? workspacePath("list", selection) : href} aria-current={(current === "Visio" || current === "Stock" ? "Mon compte" : current) === label ? "page" : undefined}
           onClick={onWorkspaceView && Object.hasOwn(localViews, label) ? event => {
             if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return;
             event.preventDefault();

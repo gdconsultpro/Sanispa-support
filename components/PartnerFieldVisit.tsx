@@ -1,5 +1,7 @@
 "use client";
 
+import { PartnerCaseFollowup } from "./PartnerCaseFollowup";
+
 import { PartnerFieldStock } from "@/components/PartnerFieldStock";
 
 import Link from "next/link";
@@ -264,6 +266,8 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
         {session ? <p className="mt-1 text-sm">Démarrée le {dateLabel.format(new Date(session.started_at))}</p> : null}
         {data.description ? <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-sanispa-ice p-3 text-sm">{data.description}</p> : null}
       </section>
+
+      <PartnerCaseFollowup source={source} id={id} />
 
       {data.previousReport ? <section className={card} aria-labelledby="previous-report">
         <h2 id="previous-report" className="text-lg font-bold">Compte rendu précédent</h2>

@@ -256,3 +256,40 @@ Intervenants et accès facultatifs — retour utilisateur du 8 décembre 2026 :
   ajout d’un second sans identité ni invitation, retrait confirmé et retour à un
   intervenant ; formulaire d’accès personnel ouvert uniquement sur demande.
 - Aucun compte réel, intervenant réel ni rendez-vous réel modifié pour les tests.
+
+Suivi des dossiers et des pièces — 8 décembre 2026 (validé localement, publication en cours) :
+- Entrée Suivi dossiers & pièces pour le responsable : dossiers à planifier et suivis
+  enregistrés, toutes dates confondues, catégories SAV/installation, recherche et
+  filtres relances à faire / pièces prêtes / état. Pagination de 50 dossiers.
+- Chaque fiche terrain possède un suivi interne avec état, prochaine action,
+  date de relance et responsable (entreprise par défaut ou intervenant nommé).
+- Liste des pièces : désignation, référence facultative, quantité et état
+  À commander / Commandée / Reçue / Prête à poser. Ajout et retrait confirmable.
+- Les techniciens peuvent consulter et mettre à jour le suivi de leurs seuls dossiers
+  affectés. Seul le responsable choisit le responsable du suivi et accède à la liste
+  globale. Les autorisations sont revérifiées dans la transaction SQL.
+- Historique des états et pièces conservé ; protection de version contre l’écrasement
+  concurrent, saisie conservée en cas d’erreur et rechargement explicite.
+- Terminer un suivi ne clôture pas le dossier client. Les pièces non commandées ou
+  non reçues doivent être traitées avant de terminer ; réouverture possible.
+- Aucun changement automatique du planning, du stock, des rapports signés, des
+  communications client ou des paiements. Pas de commande fournisseur automatique.
+
+Navigation partenaire — correction demandée le 8 décembre 2026 :
+- Visio et Stock retirés des onglets principaux et regroupés dans Mon compte,
+  rubrique Outils complémentaires. Visio reste disponible aux techniciens ;
+  Stock reste réservé au responsable, avec les mêmes contrôles serveur.
+
+Validation du lot suivi : 269 tests passent ; tests ciblés SQL/API et TypeScript
+réussis, ESLint sans erreur (deux avertissements img préexistants). Parcours
+navigateur local avec données fictives : connexion, liste, fiche terrain, ajout
+d’une pièce, modification de son état et de la prochaine action, enregistrement
+en base, retour à la liste et filtre Pièces prêtes. Affichage mobile vérifié.
+Aucun client réel modifié, aucun message réel envoyé pendant ces essais.
+
+Navigation allégée vérifiée dans le navigateur local connecté : onglets Visio et
+Stock absents ; liens présents dans Mon compte ; ouverture effective des deux
+rubriques, retour vers Mon compte. Compilation Next finale réussie.
+Migration de suivi appliquée en production : 20261208131045. Les deux tables
+restent privées et les trois fonctions ne sont exécutables que côté serveur ;
+les contrôles Supabase ne signalent aucune nouvelle alerte de sécurité.
