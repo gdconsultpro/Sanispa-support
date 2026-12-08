@@ -293,3 +293,12 @@ rubriques, retour vers Mon compte. Compilation Next finale réussie.
 Migration de suivi appliquée en production : 20261208131045. Les deux tables
 restent privées et les trois fonctions ne sont exécutables que côté serveur ;
 les contrôles Supabase ne signalent aucune nouvelle alerte de sécurité.
+
+Point de publication : PR 33 ouverte, non fusionnée. L’approbation automatique a
+refusé la fusion car le contrôle Vercel de prévisualisation échoue avant compilation
+(COMMERCIAL_VERIFICATION_FAILED), la base de recette étant INACTIVE (état relu).
+Les contrôles d’isolation n’ont pas été désactivés et la recette n’a pas été réveillée.
+La compilation locale finale réussit, ainsi que les essais fictifs et les tests.
+Attendre une validation explicite de l’utilisateur avant toute fusion/publication.
+La migration additive est déjà appliquée ; la version applicative en ligne reste
+celle de la PR 32, compatible avec cette migration. Aucun client réel modifié.
