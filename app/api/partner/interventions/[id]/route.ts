@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { processTechnicianPush, pushConfigured } from "@/lib/technician-push";
+import { processAppointmentConfirmations } from "@/lib/appointment-confirmations";
+import { after, NextResponse } from "next/server";
 import { requirePartnerOwner } from "@/lib/partner-auth";
 import { apiError, HttpError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/client-auth";
@@ -43,6 +45,8 @@ export async function POST(request: Request, context: Context) {
     await interventionCase(supabase, id, { partnerId: partner.id });
     await rateLimit(supabase, `intervention:${partner.id}`, 30);
     const action = interventionActionSchema.parse(await readJson(request, 20000));
+    if(process.env.RESEND_API_KEY)after(async()=>{try{await processAppointmentConfirmations(partner.id);}catch{console.error("Confirmation de rendez-vous en attente.");}});
+    if(pushConfigured())after(async()=>{try{await processTechnicianPush(partner.id);}catch{console.error("Notification technicien en attente.");}});
     const identity = { p_diagnostic: id, p_partner: partner.id, p_actor: user.id };
     const result = action.action === "report"
       ? await supabase.rpc("submit_intervention_report", { ...identity, p_id: action.id,

@@ -102,7 +102,7 @@ Nouvelle référence d’interface : grandes cartes d’application d’équipem
   déconnexion, pause/reprise, cartes de 166 px sur écran de 390 px, aucun
   débordement horizontal à 320 et 390 px. Aucun compte réel modifié.
 
-Finalisation du 8 décembre 2026 — lot en cours de publication :
+Finalisation du 8 décembre 2026 — premier lot publié (PR 27) :
 - Pannes : questionnaire et photos accessibles sans compte, puis trois choix :
   technicien, rappel téléphonique ou boutique. Nom, téléphone et localisation
   nécessaires au traitement ; e-mail facultatif. Confirmation immédiate à l’écran.
@@ -128,3 +128,42 @@ Finalisation du 8 décembre 2026 — lot en cours de publication :
   d’idempotence, de conservation des documents et de suppression multiple.
 - Aucun client ni partenaire réel supprimé pour les tests.
 - L’audit connecté des espaces client et pro reste à compléter après ce lot.
+
+Équipes, notifications et confirmations — 8 décembre 2026 :
+- Inscription partenaire : un responsable et choix du nombre de techniciens (0 à 50).
+  Les lignes du planning sont créées sans ouvrir de compte partagé.
+- Planning > Comptes techniciens : invitation nominative par e-mail, accès personnel
+  confirmé à la même adresse, rattachement explicite à une ligne. Invitations
+  annulables/réexpédiables ; aucun jeton de connexion renvoyé au responsable.
+- Le technicien choisit son mot de passe personnel après activation. Son espace
+  présente uniquement les interventions affectées, avec les fiches et documents
+  autorisés. Les contrôles restent côté serveur ; MFA administrateur conservée.
+- Actualisation chaque minute, au retour au premier plan et à réception d’une alerte.
+  Les formulaires du planning ne sont pas interrompus pendant leur modification.
+- Notifications Web Push iPhone et Android : activation volontaire depuis le compte
+  technicien, installation sur l’écran d’accueil sur iPhone compatible. Alerte lors
+  d’affectation, déplacement ou retrait ; aucun nom/adresse client dans l’alerte.
+  Abonnements privés liés à une session, contrôle d’accès avant chaque livraison,
+  retrait des abonnements expirés et arrêt lors de la déconnexion/révocation.
+- Refus par le technicien avec confirmation et motif facultatif : intervention retirée
+  de son planning, conservée dans l’entreprise et signalée À réaffecter. Dossier,
+  client et historique conservés ; un ancien refus ne peut pas annuler une nouvelle
+  affectation. Aucun e-mail de refus envoyé automatiquement au client.
+- Confirmation client : un e-mail 48 h avant le rendez-vous, immédiatement après
+  ajout si celui-ci est à moins de 48 h (même jour inclus), si une adresse valide est
+  disponible. Dates/heures de Paris, contrôle du créneau réel et anti-doublon.
+- Décision utilisateur : après confirmation déjà envoyée, le responsable contacte
+  lui-même le client pour un déplacement ou une annulation. Aucun e-mail automatique
+  de modification/annulation. Les confirmations obsolètes en attente sont annulées.
+- Les anciens rendez-vous ne font pas l’objet d’un envoi rétroactif.
+- File serveur et déclenchement Supabase Cron chaque minute, seulement si travail dû ;
+  secret conservé dans Vault et Vercel, aucune clé dans le dépôt. Le déclencheur est
+  dormant tant que son secret Vault n’a pas été activé après publication du code.
+- Validation locale : 260 tests réussis, TypeScript et compilation Next réussis,
+  ESLint sans erreur (deux avertissements img préexistants). Parcours navigateur
+  complet avec base et boîte mail fictives : invitation, activation personnelle,
+  planning technicien, refus et reprise À réaffecter par le responsable.
+- Aucun compte réel invité/modifié et aucun e-mail réel envoyé pour ces essais.
+- Restent à vérifier avec l’utilisateur : réception réelle des notifications sur
+  iPhone et Android après installation/autorisation, et audit connecté complet des
+  espaces client et pro. Les paiements restent suspendus.

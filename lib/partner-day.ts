@@ -25,6 +25,7 @@ export type PartnerDay = {
   more?: boolean;
 };
 export type PartnerTeamLinks = {
+  invitations?: {id:string;name:string;email:string;technician_id:string;expires_at:string;sent_at:string|null}[];
   technicians: { id: string; name: string }[];
   accounts: { user_id: string; name: string; active: boolean; technician_id: string | null }[];
 };

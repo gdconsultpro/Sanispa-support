@@ -43,6 +43,7 @@ export default function PartnerRegistration() {
   const [form, setForm] = useState(empty);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
   const saving = useRef(false);
+  const [technicianCount,setTechnicianCount]=useState(1);
 
   useEffect(() => {
     let active = true;
@@ -78,10 +79,12 @@ export default function PartnerRegistration() {
     const payload = partnerRegistrationSchema.safeParse({
       mode: status.candidate ? "claim" : "create",
       ...form,
+      technicianCount,
       departments: form.departments.split(/[,;\s]+/).filter(Boolean),
     });
     if (!payload.success) {
       const errors = payload.error.flatten().fieldErrors;
+      if(errors.technicianCount?.length) setError("Choisissez un nombre entier de techniciens entre 0 et 50.");
       const invalid = (Object.keys(fields) as Field[]).filter(field => errors[field]?.length);
       setFieldErrors(Object.fromEntries(invalid.map(field => [field, fieldMessages[field]])));
       event.currentTarget.querySelector<HTMLInputElement>("input[name='" + invalid[0] + "']")?.focus();
@@ -138,6 +141,12 @@ export default function PartnerRegistration() {
               {fieldErrors[field] ? <p id={field + "-hint"} className="mt-1 text-sm text-red-800">{fieldErrors[field]}</p> : null}
             </div>;
           })}
+          <div className="sm:col-span-2 rounded-xl border border-sanispa-line p-4">
+            <label htmlFor="technicianCount" className="text-sm font-bold">Combien d’accès techniciens souhaitez-vous ?</label>
+            <input id="technicianCount" type="number" min="0" max="50" step="1" required value={technicianCount}
+              onChange={event=>setTechnicianCount(Number(event.target.value))} className="focus-ring mt-2 block w-28 rounded-lg border p-3" />
+            <p className="mt-2 text-sm">1 accès responsable pour gérer les clients et affecter les interventions, plus {technicianCount} accès technicien(s) avec leur planning personnel. Vous inviterez chaque technicien par e-mail après validation de votre entreprise.</p>
+          </div>
           <p className="text-sm text-sanispa-steel sm:col-span-2">SANISPA vérifie votre entreprise avant de vous proposer des dossiers.</p>
           <Button type="submit" disabled={busy} className="justify-self-start sm:col-span-2">{busy ? "Envoi de votre fiche…" : "Envoyer ma fiche pour vérification"}</Button>
         </form> : null}

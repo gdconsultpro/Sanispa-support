@@ -1,5 +1,5 @@
 {
-  "name": "SANISPA Diagnostic",
+  "name": "SANISPA Support",
   "short_name": "SANISPA",
   "description": "Pré-diagnostic de pannes de spas avec photos et suivi SANISPA.",
   "start_url": "/",
@@ -29,5 +29,6 @@
       "short_name": "Diagnostic",
       "url": "/diagnostic"
     }
-  ]
+  ],
+  "id": "/"
 }

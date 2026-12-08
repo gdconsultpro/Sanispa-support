@@ -12,7 +12,7 @@ const command = z.object({
 
 export async function GET(request: Request) {
   try {
-    const { partner, supabase } = await requirePartnerPlanningOwner(request);
+    const { partner, supabase, user } = await requirePartnerPlanningOwner(request);
     const [lines, members] = await Promise.all([
       supabase.from("partner_planning_technicians").select("id,name").eq("partner_id", partner.id).order("name").order("id"),
       supabase.from("partner_users").select("user_id,contact_name,active,technician_id").eq("partner_id", partner.id)
@@ -31,7 +31,9 @@ export async function GET(request: Request) {
       const email = disambiguate ? (await supabase.auth.admin.getUserById(row.user_id)).data?.user?.email : null;
       return { ...row, name: [name, email].filter(Boolean).join(" · ") || "Compte " + row.user_id.slice(0, 8) };
     }));
-    return NextResponse.json({ technicians: lines.data, accounts }, { headers });
+    const invitations=await supabase.rpc("list_partner_team_invitations",{p_partner:partner.id,p_actor:user.id});
+    if(invitations.error)throw invitations.error;
+    return NextResponse.json({ technicians: lines.data, accounts, invitations:invitations.data }, { headers });
   } catch (error) { return apiError(error); }
 }
 

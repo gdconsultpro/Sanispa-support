@@ -6,8 +6,8 @@ export type AuthenticatedPartner = {
   verification_status?: "existing" | "pending" | "verified"; active: boolean; role: string; leads_paid: boolean;
 };
 export async function getAuthenticatedPartner(request: Request, options: { allowPasswordChange?: boolean } = {}) {
-  const { user, supabase, accountSpace } = await getAuthenticatedSession(request);
-  if (!user) return { user: null, partner: null, supabase, passwordChangeRequired: false, technicianId: null as string | null };
+  const { user, supabase, accountSpace, sessionId } = await getAuthenticatedSession(request);
+  if (!user) return { user: null, partner: null, supabase, sessionId, passwordChangeRequired: false, technicianId: null as string | null };
   if (accountSpace === "admin") throw new HttpError(403, "Ce compte est réservé à l’administration. Utilisez votre compte professionnel.", "ACCOUNT_SPACE_MISMATCH");
   const { data, error } = await supabase.from("partner_users")
     .select("role, active, technician_id, partners!inner(id, company_name, contact_name, email, active, leads_paid, verification_status)")
@@ -26,7 +26,7 @@ export async function getAuthenticatedPartner(request: Request, options: { allow
   const passwordChangeRequired = needsPartnerPasswordChange(user);
   if (passwordChangeRequired && !options.allowPasswordChange)
     throw new HttpError(428, "Choisissez votre mot de passe personnel avant d’accéder aux dossiers partenaires.");
-  return { user, partner, supabase, passwordChangeRequired, technicianId: row.technician_id as string | null };
+  return { user, partner, supabase, sessionId, passwordChangeRequired, technicianId: row.technician_id as string | null };
 }
 
 export async function requirePartnerPlanner(request: Request) {

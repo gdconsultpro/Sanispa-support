@@ -16,6 +16,7 @@ import { PartnerScheduleGrid, PlannerTechnicianSelect } from "@/components/Partn
 import { fillPlannerSlot, PartnerSlotSuggestions } from "@/components/PartnerSlotSuggestions";
 import { PartnerStockImport } from "@/components/PartnerStockImport";
 import { PartnerStockHistory } from "@/components/PartnerStockHistory";
+import { usePartnerLiveRefresh } from "@/components/usePartnerLiveRefresh";
 import { PartnerTeamAssignment } from "@/components/PartnerTeamAssignment";
 import { PartnerTourMap } from "@/components/PartnerTourMap";
 import { PartnerVisitDelete } from "@/components/PartnerVisitDelete";
@@ -195,6 +196,8 @@ export default function PartnerPlanningPage() {
     return () => controller.abort();
   }, [view, day, period, search, offset, revision, clientId, historyOffset, showDeleted, directVisitId]);
 
+
+  usePartnerLiveRefresh(setRevision, (view === "agenda" || view === "map") && !editor && !saving && !directVisitId);
 
   const mappedId = mapped?.id;
   useEffect(() => {
@@ -735,6 +738,7 @@ export default function PartnerPlanningPage() {
       </div>
       <PartnerWorkspaceFilters selection={selection} team={team} disabled={saving} onChange={updateSelection} />
       {view === "agenda" ? <PartnerPlanningResources resources={resources} error={resourceError} onChange={() => setResourceRevision(current => current + 1)} /> : null}
+      {view === "agenda" && resources?.canManage ? <p className="my-3 text-sm text-sanispa-steel">Confirmation client : envoi automatique 48 h avant, ou dès l’ajout si le rendez-vous est à moins de 48 h et qu’un e-mail est renseigné. Après une confirmation déjà envoyée, prévenez vous-même le client en cas de changement ou d’annulation.</p> : null}
       {view === "agenda" && resources?.canManage ? <PartnerTeamAssignment refresh={resourceRevision} /> : null}
       {view === "agenda" && period !== "month" && agenda?.pendingVisits ? <PartnerScheduleGrid key={[day, period, workStatus, technician].join(":")} day={day} period={period} appointments={appointments}
         occupied={allAppointments} technicianFilter={technician} showQueue={workStatus === "all" || workStatus === "pending"} queue={queue}

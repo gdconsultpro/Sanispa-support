@@ -675,3 +675,15 @@ export async function sendFieldReportPdfEmail({ email, company, pdf, filename, k
     attachment: { bytes: pdf, filename },
   });
 }
+
+export async function sendPartnerTeamInvitation(input: { email: string; name: string; company: string; url: string; key: string }) {
+  return sendTransactionalEmail({to:input.email,subject:`SANISPA — Invitation technicien · ${input.company}`,idempotencyKey:input.key,
+    html:`<div style="font-family:Arial,sans-serif;line-height:1.7;max-width:640px"><h1>Votre accès technicien</h1><p>Bonjour ${escapeHtml(input.name)},</p><p>${escapeHtml(input.company)} vous invite dans son équipe SANISPA Support.</p><p>Vous retrouverez votre planning et les fiches clients et documents des interventions qui vous sont affectées. Le responsable conserve la gestion de l’entreprise.</p><p>Depuis votre planning, installez l’application sur votre téléphone et activez les notifications pour être prévenu des affectations.</p><p><a href="${escapeHtml(input.url)}">Accepter l’invitation et ouvrir mon planning</a></p><p>Ce lien est personnel. Si vous n’attendiez pas cette invitation, vous pouvez l’ignorer. Aucun abonnement ni règlement n’est créé.</p></div>`});
+}
+
+export async function sendAppointmentConfirmation(input: {email:string;name:string;company:string;phone?:string|null;startsAt:string;endsAt:string;key:string}) {
+  const date=new Date(input.startsAt).toLocaleDateString("fr-FR",{timeZone:"Europe/Paris",weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const time=(value:string)=>new Date(value).toLocaleTimeString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"});
+  return sendTransactionalEmail({to:input.email,subject:`${input.company} — Confirmation de votre rendez-vous`,idempotencyKey:input.key,privateRecipient:true,
+    html:`<div style="font-family:Arial,sans-serif;line-height:1.7;max-width:640px"><h1>Confirmation de votre rendez-vous</h1><p>Bonjour ${escapeHtml(input.name)},</p><p>Votre intervention avec <strong>${escapeHtml(input.company)}</strong> est prévue le <strong>${escapeHtml(date)}</strong>, de <strong>${escapeHtml(time(input.startsAt))}</strong> à <strong>${escapeHtml(time(input.endsAt))}</strong> (heure de Paris).</p><p>Merci de prévoir l’accès au spa et aux équipements concernés.</p>${input.phone?`<p>Pour toute question, contactez l’entreprise au ${escapeHtml(input.phone)}.</p>`:""}<p>Vous n’avez rien à valider dans cet e-mail.</p></div>`});
+}

@@ -1,4 +1,5 @@
-import { sendPartnerAcceptance, sendClientReportNotification, sendPremiumCareReminder, sendTourSlotNotification, sendVideoNotification } from "./email";
+import { z } from "zod";
+import { sendAppointmentConfirmation, sendPartnerAcceptance, sendClientReportNotification, sendPremiumCareReminder, sendTourSlotNotification, sendVideoNotification } from "./email";
 import { tourNotificationDetails } from "./tour-notifications";
 import { canNotifyPartnerOffer } from "./partner-release";
 import { getSupabaseAdmin } from "./supabase";
@@ -33,7 +34,21 @@ export async function processNotifications(prefix?: string) {
         if (reference.error) throw reference.error;
         job.payload = { ...job.payload, dossierReference: reference.data?.public_reference || "Référence en cours" };
       }
-      if (job.kind === "visio_requested" || job.kind === "visio_updated") {
+      if (job.kind === "appointment_confirmation") {
+        const details=await supabase.rpc("appointment_confirmation_delivery",{p_job:job.id});
+        if(details.error)throw details.error;
+        let email=details.data?.customer?.email;
+        if(details.data?.userId)email=await confirmedRecipient(details.data.userId);
+        if(!details.data || !z.string().email().safeParse(email).success){
+          const cancelled=await supabase.from("notification_jobs").update({state:"cancelled",locked_until:null}).eq("id",job.id);if(cancelled.error)throw cancelled.error;continue;
+        }
+        const first=Date.parse(job.first_delivery_attempt_at || "");
+        if(!Number.isFinite(first) || Date.now()-first>=23*3600000 || (process.env.EMAIL_PROVIDER || "resend").toLowerCase()!=="resend"){
+          const review=await supabase.from("notification_jobs").update({state:"delivery_unknown",locked_until:null}).eq("id",job.id);if(review.error)throw review.error;continue;
+        }
+        result=await sendAppointmentConfirmation({email,name:details.data.customer.name,company:details.data.company,phone:details.data.phone,
+          startsAt:details.data.startsAt,endsAt:details.data.endsAt,key:job.key});
+      } else if (job.kind === "visio_requested" || job.kind === "visio_updated") {
         const { data: session, error } = await supabase.from("video_assistance_sessions").select("*").eq("id", job.payload.videoSessionId).maybeSingle();
         if (error) throw error;
         const isAdmin = job.kind === "visio_requested";

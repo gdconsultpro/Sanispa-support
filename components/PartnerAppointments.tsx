@@ -1,5 +1,7 @@
 "use client";
 
+import { usePartnerLiveRefresh } from "./usePartnerLiveRefresh";
+import { PartnerPushControl } from "./PartnerPushControl";
 import { MapPin, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ServiceCategories, useServiceCategory } from "./ServiceCategories";
@@ -38,6 +40,7 @@ function CategorizedAppointments({ personalSchedule = false }: { personalSchedul
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
+  usePartnerLiveRefresh(setRevision,!cursor && !loading);
   useEffect(() => {
     const controller = new AbortController();
     const query = new URLSearchParams({ view, categorie: category });
@@ -72,6 +75,8 @@ function CategorizedAppointments({ personalSchedule = false }: { personalSchedul
       <h1 className="text-3xl font-bold">{personalSchedule ? "Mes interventions" : "Ma journée"}</h1>
       {!personalSchedule && workspace ? <p className="mt-1 capitalize">{dateLabel.format(new Date(workspace.day + "T00:00:00Z"))}</p> : null}
     </header>
+    {!cursor ? <p className="mb-3 text-xs text-sanispa-steel">Planning actualisé automatiquement chaque minute et à votre retour sur l’application.</p> : null}
+    {workspace?.scope === "personal" ? <PartnerPushControl /> : null}
     <ServiceCategories />
     {personalSchedule ? <div className="mb-4 flex flex-wrap gap-2" aria-label="Période des interventions">
       <Button type="button" variant={view === "upcoming" ? "primary" : "secondary"} aria-pressed={view === "upcoming"} onClick={() => refresh("upcoming")}>À venir</Button>
@@ -115,12 +120,12 @@ function CategorizedAppointments({ personalSchedule = false }: { personalSchedul
                 <MapPin size={16} aria-hidden="true" />Itinéraire
               </a> : null}
               <ButtonLink href={field}>Ouvrir la fiche terrain</ButtonLink>
-              {item.canUnplan ? <PartnerVisitUnplan requireReason onUnplan={async details => {
+              {item.canUnplan ? <PartnerVisitUnplan requireReason decline onUnplan={async details => {
                 const result = await plannerRequest("/api/partner/day/unplan", {
-                  payload: { source: item.source, id: item.id, expected_at: item.version, ...details },
+                  payload: { source: item.source, id: item.id, expected_at: item.version, decline: true, ...details },
                 });
                 if (result?.saved) {
-                  setNotice("Créneau libéré. L’intervention est de nouveau à planifier.");
+                  setNotice("Intervention déclinée. Elle est remise au responsable pour réaffectation.");
                   refresh();
                 }
               }} /> : null}

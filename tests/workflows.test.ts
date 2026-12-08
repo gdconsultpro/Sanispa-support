@@ -48,8 +48,12 @@ async function database() {
     "",
   );
   await db.exec(schema);
-  for (const file of (await readdir("supabase/migrations")).sort())
+  for (const file of (await readdir("supabase/migrations")).sort()) {
+    // Hosted pg_cron / pg_net infrastructure is verified on Supabase; PGlite
+    // still executes all queue, authorization and delivery business migrations.
+    if(file === "20261208113243_appointment_notification_scheduler.sql") continue;
     await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
+  }
   await db.query(
     "insert into auth.users(id,email,email_confirmed_at) values($1,$2,now()),($3,$4,now())",
     [user, payload.email, other, "other@example.invalid"],
