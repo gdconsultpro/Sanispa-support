@@ -167,3 +167,17 @@ Finalisation du 8 décembre 2026 — premier lot publié (PR 27) :
 - Restent à vérifier avec l’utilisateur : réception réelle des notifications sur
   iPhone et Android après installation/autorisation, et audit connecté complet des
   espaces client et pro. Les paiements restent suspendus.
+
+Publication équipes et notifications : PR 28 fusionnée. Durcissement du déclencheur :
+- Signature HMAC propre au déclencheur, horodatée et valable 60 secondes ; le secret
+  permanent n’est jamais transmis dans la file pg_net. Comparaison serveur à temps
+  constant ; appels non signés, altérés ou expirés refusés.
+- Les privilèges de pg_net sont gérés par Supabase : les REVOKE du rôle postgres
+  ne peuvent pas retirer ses droits par défaut. Ne pas exposer net dans la Data API.
+  Le déclencheur privé est inaccessible aux rôles de l’application.
+- Vérification hébergée : la Data API refuse explicitement le schéma net (406,
+  PGRST106). Aucun rôle de connexion personnalisé ; Vault et le schéma private
+  restent inaccessibles aux rôles anon/authenticated. Aucun secret permanent n’a
+  été envoyé via pg_net avant ce durcissement.
+- Tests ciblés du déclencheur : appel valide accepté ; absence de signature,
+  signature altérée et horodatage expiré refusés sans traitement des files.

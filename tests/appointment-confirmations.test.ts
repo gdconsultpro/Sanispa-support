@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { createHmac } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { fullDatabase } from './helpers/full-database';
 import { appointmentUnplanLabel } from '../lib/partner-unplanning';
@@ -78,7 +79,12 @@ test('the scheduled dispatcher rejects unauthenticated calls and drains only due
  globalThis.fetch=async(input,init)=>{const url=new URL(String(input));assert.equal(url.pathname,'/rest/v1/rpc/claim_notifications');assert.equal(JSON.parse(String(init?.body)).p_key,'appointment:');claims++;return Response.json([]);};
  try{
   assert.equal((await POST(new Request('https://app.example.invalid/api/cron/appointments',{method:'POST'}))).status,401);assert.equal(claims,0);
-  assert.equal((await POST(new Request('https://app.example.invalid/api/cron/appointments',{method:'POST',headers:{Authorization:'Bearer local-cron-secret'}}))).status,200);assert.equal(claims,1);
+  const signed=(seconds:number)=>{const timestamp=String(seconds);return{'x-sanispa-timestamp':timestamp,'x-sanispa-signature':createHmac('sha256','local-cron-secret').update('sanispa-appointments:'+timestamp).digest('hex')};};
+  assert.equal((await POST(new Request('https://app.example.invalid/api/cron/appointments',{method:'POST',headers:{Authorization:'Bearer local-cron-secret'}}))).status,401);
+  assert.equal((await POST(new Request('https://app.example.invalid/api/cron/appointments',{method:'POST',headers:signed(Math.floor(Date.now()/1000)-120)}))).status,401);assert.equal(claims,0);
+  const tampered=signed(Math.floor(Date.now()/1000));tampered['x-sanispa-signature']='0'.repeat(64);
+  assert.equal((await POST(new Request('https://app.example.invalid/api/cron/appointments',{method:'POST',headers:tampered}))).status,401);assert.equal(claims,0);
+  assert.equal((await POST(new Request('https://app.example.invalid/api/cron/appointments',{method:'POST',headers:signed(Math.floor(Date.now()/1000))}))).status,200);assert.equal(claims,1);
  }finally{globalThis.fetch=old;for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);}
 });
 
