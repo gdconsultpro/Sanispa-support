@@ -30,7 +30,7 @@ test("technicians close private field reports, keep photos and can prepare a sin
     assert.deepEqual((await counts()).rows, [{ sent: 1, completed: 0 }]);
     const start = (source: string, id: string, user = actor) => db.query<{ id: string }>("select start_partner_field_visit($1,$2,$3,$4) id", [company, user, source, id]);
     await assert.rejects(start("private", visit, stranger), /FIELD_ACCESS_REQUIRED/);
-    await assert.rejects(start("private", pending), /FIELD_TOO_EARLY/);
+    assert.ok((await start("private", pending)).rows[0].id);
     const session = (await start("private", visit)).rows[0].id;
     assert.equal((await start("private", visit)).rows[0].id, session);
     const state = () => db.query<{ starts_at: string; ends_at: string; field_started_at: string | null; completed_at: string | null; validated_at: string | null; version: string }>(

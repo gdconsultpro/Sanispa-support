@@ -230,10 +230,16 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
       setPendingPhotos(current => [...current, ...selected.map(file => ({ id: crypto.randomUUID(), file, kind }))]);
     }
   }
+  const [fieldTab, setFieldTab] = useState<"description" | "report" | "parts">("description");
+  useEffect(() => {
+    const followHash = () => { if (["#rapport", "#photos"].includes(window.location.hash)) setFieldTab("report"); };
+    followHash(); window.addEventListener("hashchange", followHash);
+    return () => window.removeEventListener("hashchange", followHash);
+  }, []);
   const draftOpen = Boolean(session && !session.submitted_at);
   const active = data && !["review", "validated", "closed", "followup"].includes(data.workStatus);
   const phone = data?.customer.phone?.replace(/[^+\d]/g, "");
-  return <div className="mt-4 grid gap-4">
+  return <div className="field-visit mt-4 grid gap-4">
     {error ? <div className="rounded-xl bg-red-50 p-3 text-red-800">
       <p role="alert">{error}</p>
       <button type="button" className={link} disabled={busy} onClick={() => {
@@ -244,6 +250,14 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
     {notice ? <p role="status" className="rounded-xl bg-emerald-50 p-3 font-semibold text-emerald-900">{notice}</p> : null}
     {!data && !error ? <p role="status">Chargement de la fiche terrain…</p> : null}
     {data ? <>
+      <div className="field-tabs" role="tablist" aria-label="Fiche d’intervention">
+        {([ ["description", "Description"], ["report", "Rapport"], ["parts", "Pièces"] ] as const).map(([key,label]) => <button key={key} type="button" role="tab" id={"field-tab-"+key} aria-selected={fieldTab===key} aria-controls={"field-panel-"+key} tabIndex={fieldTab===key?0:-1} onClick={() => setFieldTab(key)} onKeyDown={event => {
+          const keys=["description","report","parts"] as const; const index=keys.indexOf(key);
+          const next=event.key==="ArrowRight"?keys[(index+1)%3]:event.key==="ArrowLeft"?keys[(index+2)%3]:event.key==="Home"?keys[0]:event.key==="End"?keys[2]:null;
+          if(next){event.preventDefault();setFieldTab(next);document.getElementById("field-tab-"+next)?.focus();}
+        }}>{label}</button>)}
+      </div>
+      <div className="field-tab-panel" role="tabpanel" id="field-panel-description" aria-labelledby="field-tab-description" hidden={fieldTab!=="description"}>
       <section className={card} id="rendez-vous" aria-labelledby="field-customer">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
@@ -304,12 +318,12 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
         </li>)}</ul>
       </section> : null}
 
-      {active && data.appointment && !session ? <Button type="button" disabled={busy} onClick={() => {
-        void action(() => plannerRequest(base, { payload: { action: "start" } }), "Intervention démarrée.");
-      }}><Play aria-hidden="true" size={18} /> Démarrer l’intervention</Button> : null}
-      {active && !session && data.appointment && !data.canStart ? <p className="text-sm text-sanispa-steel">Le démarrage est disponible à l’heure du rendez-vous.</p> : null}
-      {session ? <PartnerFieldStock key={session.id} endpoint={base} session={session.id} editable={Boolean(draftOpen && active)}
-        busy={busy} onSaving={setStockBusy} /> : null}
+      </div>
+      <div className="field-tab-panel" role="tabpanel" id="field-panel-parts" aria-labelledby="field-tab-parts" hidden={fieldTab!=="parts"}>
+        {session ? <PartnerFieldStock key={session.id} endpoint={base} session={session.id} editable={Boolean(draftOpen && active)} busy={busy} onSaving={setStockBusy} /> : <section className={card}><h2 className="text-lg font-bold">Pièces utilisées</h2><p className="mt-2">Démarrez l’intervention pour ajouter les pièces utilisées sur place.</p></section>}
+      </div>
+      <div className="field-tab-panel" role="tabpanel" id="field-panel-report" aria-labelledby="field-tab-report" hidden={fieldTab!=="report"}>
+      {!session && !data.reports.length ? <section className={card}><h2 className="text-lg font-bold">{template ? fieldForms[template].title : "Compte rendu"}</h2><p className="mt-2">Démarrez l’intervention pour remplir le rapport et ajouter vos photos.</p></section> : null}
       {draftOpen || data.photos.length ? <section className={card} id="photos" aria-labelledby="field-photos">
         <h2 id="field-photos" className="text-lg font-bold">Photos d’intervention</h2>
         {draftOpen ? <>
@@ -474,6 +488,10 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
             <PartnerVisitUnplan disabled={busy} onUnplan={() => managePrivate("unplanVisit")} /> : null}
         </div>
       </details>) : null}
+      </div>
+      {active && data.canStart && !session ? <div className="field-start-bar"><Button type="button" disabled={busy} onClick={() => {
+        void action(() => plannerRequest(base, { payload: { action: "start" } }), "Intervention démarrée.", () => setFieldTab("report"));
+      }}><Play aria-hidden="true" size={20} /> Démarrer l’intervention</Button><p>Avant ou après l’heure prévue · Heure réelle enregistrée</p></div> : null}
     </> : null}
   </div>;
 }

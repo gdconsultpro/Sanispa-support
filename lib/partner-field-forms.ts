@@ -54,7 +54,8 @@ export const fieldForms: Record<FieldTemplate, { title: string; fields: Field[] 
 export const fieldChoices = ["Oui", "Non"];
 export const emptyFieldNextSteps = "Aucune suite à prévoir.";
 
-export function fieldTemplate(source: "private" | "sanispa", title: string): FieldTemplate | null {
+export function fieldTemplate(source: "private" | "sanispa", title: string, category?: FieldTemplate): FieldTemplate | null {
+  if (source === "private" && category) return category;
   if (/^(installation|pose|mise en service)\b/i.test(title.trim())) return "installation";
   if (source === "sanispa") return ["demenagement", "eau", "traitement-eau"].includes(title) ? null : "sav";
   return /\bsav\b|réparation/i.test(title) ? "sav" : null;

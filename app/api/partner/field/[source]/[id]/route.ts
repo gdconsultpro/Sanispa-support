@@ -42,7 +42,7 @@ async function fieldCase(request: Request, context: Context) {
   const { source, id } = z.object({ source: z.enum(["private", "sanispa"]), id: uuid }).parse(await context.params);
   if (source === "private") {
     let query = supabase.from("partner_private_visits")
-      .select("id,client_id,title,description,spa_id,starts_at,ends_at,field_started_at,completed_at,validated_at,updated_at,previous_report,unplanned_appointments,client:partner_private_clients!inner(name,email,phone,street,postal_code,city,deleted_at)")
+      .select("id,client_id,title,description,service_category,spa_id,starts_at,ends_at,field_started_at,completed_at,validated_at,updated_at,previous_report,unplanned_appointments,client:partner_private_clients!inner(name,email,phone,street,postal_code,city,deleted_at)")
       .eq("partner_id", partner.id).eq("id", id);
     if (partner.role !== "owner") {
       if (!technicianId) throw fieldError({ message: "FIELD_NOT_FOUND" });
@@ -51,7 +51,7 @@ async function fieldCase(request: Request, context: Context) {
     const { data: visit, error } = await query.maybeSingle();
     if (error) throw error;
     if (!visit) throw new HttpError(404, "Cette intervention est introuvable.");
-    return { source, id, partner, user, supabase, technicianId, visit, template: fieldTemplate(source, visit.title) } as const;
+    return { source, id, partner, user, supabase, technicianId, visit, template: fieldTemplate(source, visit.title, visit.service_category) } as const;
   }
   if (partner.role !== "owner" && !(await hasPartnerAppointment(supabase, partner.id, id, technicianId)))
     throw fieldError({ message: "FIELD_NOT_FOUND" });
@@ -69,7 +69,6 @@ function fieldError(error: { message?: string }) {
     case "FIELD_NOT_FOUND": return new HttpError(404, "Cette intervention est introuvable.");
     case "FIELD_ACCESS_REQUIRED": return new HttpError(403, "Cette intervention n’est pas accessible à votre compte.");
     case "FIELD_APPOINTMENT_REQUIRED": return new HttpError(409, "Planifiez d’abord le rendez-vous.");
-    case "FIELD_TOO_EARLY": return new HttpError(409, "Le démarrage sera disponible à l’heure prévue du rendez-vous.");
     case "FIELD_ALREADY_FINISHED": return new HttpError(409, "Cette intervention est déjà terminée. Actualisez la fiche.");
     case "STOCK_NOT_FOUND": return new HttpError(404, "Cette pièce est introuvable dans votre stock.");
     case "STOCK_INSUFFICIENT": return new HttpError(409, "La quantité demandée dépasse le stock disponible.");
@@ -153,7 +152,7 @@ async function loadFieldVisit(field: FieldCase, includePhotos: boolean): Promise
       photos: session && includePhotos ? await loadFieldPhotos(supabase, partner.id, session.id, true, fieldPhotoEndpoint(field, session.id)) : [], reports, previousReport: visit.previous_report,
       spaId: visit.spa_id, spas: equipment.data,
       unplannedAppointments: partner.role === "owner" ? visit.unplanned_appointments as AppointmentUnplanning[] : undefined,
-      canStart: !session && !visit.completed_at && Boolean(visit.starts_at && Date.parse(visit.starts_at) <= now),
+      canStart: !session && !visit.completed_at && Boolean(visit.starts_at),
       canValidate: workStatus === "review" && (partner.role === "owner" || Boolean(session?.submitted_at && session.started_by === field.user.id)),
       canEditSpa: !visit.completed_at,
     };
@@ -200,7 +199,7 @@ async function loadFieldVisit(field: FieldCase, includePhotos: boolean): Promise
       workStatus, reports, spaId: link?.data?.spa_id ?? null, spas: equipment?.data ?? [],
       unplannedAppointments: unplanning?.data?.map(entry => entry.metadata as AppointmentUnplanning),
       declaredSpa: [customer?.spa_brand, customer?.spa_model].filter(Boolean).join(" "),
-      canStart: !session && Boolean(appointment && Date.parse(appointment.starts_at) <= now) && (workStatus === "scheduled" || workStatus === "due"),
+      canStart: !session && Boolean(appointment) && (workStatus === "scheduled" || workStatus === "due"),
       canValidate: false, canEditSpa: partner.role === "owner" && Boolean(clientId) && (["pending", "scheduled", "due", "in_progress"].includes(workStatus)),
     };
   }

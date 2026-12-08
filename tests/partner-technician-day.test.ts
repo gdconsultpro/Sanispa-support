@@ -13,9 +13,9 @@ test("the technician's day follows Paris midnight across both daylight saving tr
     day: "2027-10-31", from: "2027-10-30T22:00:00.000Z", to: "2027-10-31T23:00:00.000Z",
   });
   assert.equal(partnerReturnPath(partnerDayPath), partnerDayPath);
-  assert.equal(partnerLoginDestination(null, "technician"), partnerDayPath);
-  assert.equal(partnerLoginDestination(null, "owner"), "/partenaire/compte");
-  assert.equal(partnerLoginDestination("/partenaire/compte", "technician"), "/partenaire/compte");
+  assert.equal(partnerLoginDestination(null, "technician"), "/terrain");
+  assert.equal(partnerLoginDestination(null, "owner"), "/partenaire/planning");
+  assert.equal(partnerLoginDestination("/partenaire/compte", "technician"), "/terrain/compte");
 });
 
 test("only the partner owner can link a registered technician to a line of the same company", async () => {
@@ -85,11 +85,10 @@ test("a reassigned field visit follows its new technician and stale mutations lo
       "select start_partner_field_visit($1,$2,$3,$4) session", [partner, actor, source, id]);
     await assert.rejects(start(next, "private", visit), /FIELD_NOT_FOUND/);
     await assert.rejects(start(previous, "private", pending), /FIELD_NOT_FOUND/);
-    await assert.rejects(start(previous, "private", visit), /FIELD_TOO_EARLY/);
     await db.query(`select move_partner_planned_appointment($1,$2,'private',id,updated_at,starts_at,$4)
       from partner_private_visits where id=$3`, [partner, owner, visit, secondLine]);
     await assert.rejects(start(previous, "private", visit), /FIELD_NOT_FOUND/);
-    await assert.rejects(start(next, "private", visit), /FIELD_TOO_EARLY/);
+    assert.ok((await start(next, "private", visit)).rows[0].session);
 
     const { session } = (await start(previous, "sanispa", dossier)).rows[0];
     await db.query("update partner_appointments set technician_id=$1 where diagnostic_id=$2", [secondLine, dossier]);

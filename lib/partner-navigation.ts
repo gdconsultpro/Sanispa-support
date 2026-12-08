@@ -1,15 +1,26 @@
 import { partnerClientIdPattern, partnerClientsPath, partnerEditVisitPrefix, partnerMapPath, partnerNewClientPath, partnerNewVisitPath, partnerPrivateVisitsPath, partnerStockPath } from "./partner-planner";
 import { readWorkspaceSelection } from "./partner-workspace";
+import { isTechnicianScreen, toFieldPath, toOfficePath } from "./partner-interface";
 import { partnerDayPath } from "./partner-day";
 export const partnerAccountPath = "/partenaire/compte";
 
 export function partnerLoginDestination(next: string | null, role?: string) {
-  return partnerReturnPath(next || (role === "technician" ? partnerDayPath : partnerAccountPath));
+  if (role === "technician") {
+    const candidate = partnerReturnPath(next || partnerDayPath);
+    const [path, search] = candidate.split("?");
+    return isTechnicianScreen(path, search) ? toFieldPath(candidate) : "/terrain";
+  }
+  return partnerReturnPath(next || "/partenaire/planning");
 }
 
 /** Only known partner screens may be used as post-authentication destinations. */
-export function partnerReturnPath(value: string | null | undefined) {
+export function partnerReturnPath(value: string | null | undefined): string {
   if (!value) return "/partenaire";
+  if (value === "/terrain" || value.startsWith("/terrain/")) {
+    const [path, search] = value.split("?");
+    const canonical = toOfficePath(value);
+    return isTechnicianScreen(path, search) && partnerReturnPath(canonical) === canonical ? value : "/terrain";
+  }
   if (value === "/partenaire/suivi") return value;
   if (value === partnerAccountPath || value === partnerDayPath || value === partnerClientsPath || value === partnerNewClientPath || value === partnerMapPath || value === partnerNewVisitPath || value === partnerStockPath) return value;
   if (/^\/partenaire\/interventions\/[a-f0-9-]{36}\/gestion$/i.test(value)) return value;

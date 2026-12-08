@@ -4,6 +4,8 @@ import Link from "next/link";
 import { paymentsPaused } from "@/lib/commercial-mode";
 import { DeclarationEntry } from "./DeclarationEntry";
 import { ClientAccountLink } from "./ClientAccountLink";
+import { PartnerAppShell } from "./PartnerAppShell";
+import { useProfessionalAccount } from "./ProfessionalAccountLink";
 import { ProfessionalAccountLink } from "./ProfessionalAccountLink";
 import { usePathname } from "next/navigation";
 import { accountSpaces, requestedAccountSpace } from "@/lib/account-space";
@@ -28,11 +30,15 @@ export function AppShell({
 }) {
   const path = usePathname();
   const identity = useAccountIdentity();
+  const professional = useProfessionalAccount();
   const space = requestedAccountSpace(path) ?? identity?.space;
   const current = space ? accountSpaces[space] : null;
   const immersive = space === "customer" || (!space && path === "/");
   const motion = useImmersiveMotion(immersive);
   const showClientNavigation = identity?.space === "customer" && !declarationFlow;
+  if (space === "partner" && professional.status === "partner" && !professional.passwordChangeRequired && professional.role && !["/partenaire/connexion", "/partenaire/inscription", "/partenaire/mot-de-passe"].includes(path)) {
+    return <PartnerAppShell role={professional.role} email={identity?.email} path={path}>{children}</PartnerAppShell>;
+  }
   return (
     <main className={`app-background min-h-screen ${immersive ? "night-theme" : ""} ${showClientNavigation ? "night-with-navigation" : ""}`} data-motion={motion.enabled ? "on" : "off"} data-sanispa-interface={space ?? "public"}>
       {paymentsPaused() && space !== "admin" ? <div className="sanispa-service-banner px-4 py-2 text-center text-xs font-medium">{space === "partner" ? "Votre espace professionnel · Accès gratuit actuellement" : "Votre accompagnement spa · Services gratuits actuellement"}</div> : null}

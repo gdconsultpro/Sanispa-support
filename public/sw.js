@@ -11,8 +11,8 @@ self.addEventListener("fetch", () => {});
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch { /* Always show a safe fallback. */ }
-  let url = "/partenaire/ma-journee";
-  if (typeof payload.url === "string" && payload.url.startsWith("/partenaire/") && !payload.url.includes("\\")) url = payload.url;
+  let url = "/terrain";
+  if (typeof payload.url === "string" && (payload.url.startsWith("/partenaire/") || payload.url === "/terrain" || payload.url.startsWith("/terrain/")) && !payload.url.includes("\\")) url = payload.url;
   event.waitUntil(Promise.all([
     self.registration.showNotification("SANISPA Support", {
       body: typeof payload.body === "string" ? payload.body.slice(0,200) : "Votre planning a été mis à jour.",
@@ -26,7 +26,7 @@ self.addEventListener("push", event => {
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const path = event.notification.data?.url;
-  const url = new URL(typeof path==="string" && path.startsWith("/partenaire/") && !path.includes("\\") ? path : "/partenaire/ma-journee",self.location.origin);
+  const url = new URL(typeof path==="string" && (path.startsWith("/partenaire/") || path === "/terrain" || path.startsWith("/terrain/")) && !path.includes("\\") ? path : "/terrain",self.location.origin);
   if(url.origin!==self.location.origin)return;
   event.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(async clients=>{
     const client=clients.find(item=>new URL(item.url).origin===self.location.origin);

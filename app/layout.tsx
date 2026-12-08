@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./partner-workspace.css";
 import "./night.css";
 import { PWARegister } from "@/components/PWARegister";
 import { SessionPrivacy } from "@/components/SessionPrivacy";

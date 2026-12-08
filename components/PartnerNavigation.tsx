@@ -28,7 +28,7 @@ export function PartnerNavigation({ current, selection, onWorkspaceView }: {
 }) {
   const access = useProfessionalAccount();
   const technician = access.status === "partner" && access.role === "technician";
-  if (access.status === "checking") return null;
+  if (access.status === "checking" || access.status === "partner") return null;
   const visible = technician ? links.filter(([label]) => fieldLinks.includes(label)) : links;
   return (
     <nav aria-label="Espace partenaire" className={`partner-navigation mb-5 grid gap-1 rounded-xl p-1.5 ${technician ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3 sm:grid-cols-3 xl:grid-cols-9"}`}>
