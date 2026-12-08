@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getSupabaseAdmin } from "./supabase";
 import { partnerPrivateVisitPath } from "./partner-planner";
+import { toFieldPath } from "./partner-interface";
 import { sendNotification, type PushSubscription } from "web-push";
 
 export const pushEndpointSchema=z.string().url().max(2048).refine(value=>{
@@ -14,7 +15,7 @@ export const pushSubscriptionSchema=z.object({endpoint:pushEndpointSchema,
 export const pushConfigured=()=>Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
 export function pushPayload(delivery:{kind:string;source:string;appointmentId:string}){
   return {title:"SANISPA Support",body:delivery.kind==="assigned"?"Une intervention vous a été affectée.":delivery.kind==="updated"?"Un rendez-vous de votre planning a changé.":"Un rendez-vous a été retiré de votre planning.",
-    url:delivery.kind==="cancelled"?"/partenaire/ma-journee":delivery.source==="sanispa"?"/partenaire/interventions/"+encodeURIComponent(delivery.appointmentId):partnerPrivateVisitPath(delivery.appointmentId),
+    url:toFieldPath(delivery.kind==="cancelled"?"/partenaire/ma-journee":delivery.source==="sanispa"?"/partenaire/interventions/"+encodeURIComponent(delivery.appointmentId):partnerPrivateVisitPath(delivery.appointmentId)),
     tag:`planning:${delivery.source}:${delivery.appointmentId}`};
 }
 export async function sendPushSubscription(subscription:PushSubscription,payload:object) {

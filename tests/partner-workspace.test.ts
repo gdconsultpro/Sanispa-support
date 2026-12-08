@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { partnerReturnPath } from "../lib/partner-navigation";
 import { matchesWorkFilters, readWorkspaceSelection, workItemPath, workspacePath, workspaceWorkItems } from "../lib/partner-workspace";
 import type { PendingPrivatePartnerVisit, PrivatePartnerVisit, SanispaPartnerVisit } from "../lib/partner-planner";
+import { matchesPlanningService } from "../lib/service-category";
 import { fullDatabase } from "./helpers/full-database";
 
 const before = "2026-11-09T10:00:00.000Z";
@@ -83,4 +84,21 @@ test("a private intervention only advances within its own company and validation
     assert.ok(verified.validated_at);
     assert.equal(verified.starts_at.toISOString(), before);
   } finally { await db.close(); }
+});
+
+
+test("the team calendar initially shows mixed SAV and installation jobs and category filtering preserves technician and status filters", () => {
+  const visits = Array.from({ length: 11 }, (_, index) => ({
+    id: "mixed-" + index, service_category: index < 5 ? "installation" : "sav", title: "Intervention fictive", description: "",
+    starts_at: before, ends_at: after, technician_id: index === 10 ? "colleague" : "tech",
+    completed_at: null, validated_at: null, field_started_at: null,
+    client: { id: "client-" + index, name: "Client fictif", street: "Voie fictive", postal_code: "68000", city: "Ville test" },
+  })) as PrivatePartnerVisit[];
+  const items = workspaceWorkItems({ visits, sanispa: [], technicians: [] }, Date.parse(before));
+  assert.equal(items.filter(item => matchesPlanningService(item.problemType)).length, 11);
+  assert.equal(items.filter(item => matchesPlanningService(item.problemType, "installation")).length, 5);
+  assert.equal(items.filter(item => matchesPlanningService(item.problemType, "sav")).length, 6);
+  assert.equal(items.filter(item => matchesPlanningService(item.problemType, "all") && matchesWorkFilters(item, "scheduled", "tech")).length, 10);
+  assert.equal(items.filter(item => matchesPlanningService(item.problemType, "sav") && matchesWorkFilters(item, "scheduled", "tech")).length, 5);
+  assert.equal(items.filter(item => matchesPlanningService(item.problemType, "all") && matchesWorkFilters(item, "review", "tech")).length, 0);
 });

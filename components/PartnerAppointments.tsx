@@ -2,10 +2,10 @@
 
 import { usePartnerLiveRefresh } from "./usePartnerLiveRefresh";
 import { PartnerPersonalAbsences } from "./PartnerPersonalAbsences";
-import { PartnerPushControl } from "./PartnerPushControl";
+import { useProfessionalAccount } from "./ProfessionalAccountLink";
+import { toFieldPath } from "@/lib/partner-interface";
 import { MapPin, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
-import { ServiceCategories, useServiceCategory } from "./ServiceCategories";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink } from "@/components/Button";
 import { PartnerVisitUnplan } from "@/components/PartnerVisitUnplan";
@@ -30,12 +30,12 @@ const fieldClass = "mt-1 w-full min-w-0 border border-sanispa-line bg-white px-3
 const card = "min-w-0 rounded-2xl border border-sanispa-line bg-white p-4 shadow-soft sm:p-5";
 
 export function PartnerAppointments(props: { personalSchedule?: boolean; daily?: boolean }) {
-  const category = useServiceCategory();
-  return <CategorizedAppointments key={props.personalSchedule?category:props.daily?"daily":"calendar"} {...props} />;
+  return <CategorizedAppointments {...props} />;
 }
 
 function CategorizedAppointments({ personalSchedule = false, daily = false }: { personalSchedule?: boolean; daily?: boolean }) {
-  const category = useServiceCategory();
+  const access = useProfessionalAccount();
+  const fieldAccount = access.status === "partner" && access.role === "technician";
   const [view, setView] = useState<ScheduleView>(personalSchedule ? "upcoming" : daily ? "today" : "week");
   const [selectedDay,setSelectedDay]=useState(()=>partnerDayRange(new Date()).day);
   const [editingAbsence,setEditingAbsence]=useState(false);
@@ -51,8 +51,7 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
   useEffect(() => {
     const controller = new AbortController();
     const query = new URLSearchParams({ view });
-    if(!daily)query.set("day",selectedDay);
-    if(personalSchedule)query.set("categorie",category);
+    query.set("day",selectedDay);
     if (cursor) {
       query.set("start", cursor.starts_at);
       query.set("id", cursor.id);
@@ -67,7 +66,7 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [view, cursor, revision, category, selectedDay, personalSchedule, daily]);
+  }, [view, cursor, revision, selectedDay, personalSchedule, daily]);
 
   function refresh(next = view) {
     setWorkspace(null);
@@ -80,22 +79,25 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
 
   function renderAppointment(item:PartnerDayAppointment) {
           const phone = item.phone?.replace(/[^+\d]/g, "");
-          const field = item.source === "sanispa" ? "/partenaire/interventions/" + item.id : partnerPrivateVisitPath(item.id);
-          return <li key={item.source + item.id} className={card}>
+          const originalPath = item.source === "sanispa" ? "/partenaire/interventions/" + item.id : partnerPrivateVisitPath(item.id);
+          const field = fieldAccount ? toFieldPath(originalPath) : originalPath;
+          return <li key={item.source + item.id} className="field-appointment">
+            <div className="field-appointment-time">{timeLabel.format(new Date(item.starts_at))}<small>{timeLabel.format(new Date(item.ends_at))}</small></div>
+            <div className="min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <p className="font-bold text-sanispa-blue">{personalSchedule || view === "week" ? dateLabel.format(new Date(item.starts_at)) + " · " : ""}{timeLabel.format(new Date(item.starts_at))} – {timeLabel.format(new Date(item.ends_at))}</p>
               <span className="rounded-md bg-sanispa-ice px-2 py-1 font-bold">{workStatusLabels[item.status]}</span>
             </div>
-            <h2 className="mt-2 break-words text-lg font-bold">{item.customer}</h2>
-            <p className="break-words">{item.title}{item.source === "sanispa" ? " · SANISPA" : ""}</p>
+            <h2 className="mt-3 break-words font-bold">{item.customer}</h2>
+            <p className="field-appointment-title break-words">{item.title}{item.source === "sanispa" ? " · SANISPA" : ""}</p>
             {workspace?.scope === "team" ? <p className="mt-1 break-words text-sm font-bold">{item.technician ?? "À affecter"}</p> : null}
             {item.address ? <p className="mt-1 break-words text-sm">{item.address}</p> : null}
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="field-appointment-actions">
               {phone ? <a className={linkClass} href={"tel:" + phone}><Phone size={16} aria-hidden="true" />Appeler</a> : null}
               {item.address ? <a className={linkClass} href={partnerDirections(item.address)} target="_blank" rel="noreferrer">
                 <MapPin size={16} aria-hidden="true" />Itinéraire
               </a> : null}
-              <ButtonLink href={field}>Ouvrir la fiche terrain</ButtonLink>
+              <a className="field-open" href={field}>Ouvrir l’intervention →</a>
               {item.canUnplan ? <PartnerVisitUnplan requireReason decline onUnplan={async details => {
                 const result = await plannerRequest("/api/partner/day/unplan", {
                   payload: { source: item.source, id: item.id, expected_at: item.version, decline: true, ...details },
@@ -105,6 +107,7 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
                   refresh();
                 }
               }} /> : null}
+            </div>
             </div>
           </li>;
   }
@@ -116,8 +119,11 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
       {!personalSchedule && workspace ? <p className="mt-1 capitalize">{view==="week"?"Du ":""}{dateLabel.format(new Date(workspace.day+"T12:00:00Z"))}{view==="week"&&workspace.days?.length?" au "+dateLabel.format(new Date(workspace.days.at(-1)+"T12:00:00Z")):""}</p>:null}
     </header>
     {!cursor ? <p className="mb-3 text-xs text-sanispa-steel">Planning actualisé automatiquement chaque minute et à votre retour sur l’application.</p> : null}
-    {workspace?.scope === "personal" ? <PartnerPushControl /> : null}
-    {daily?<div className="mb-4"><ButtonLink variant="secondary" href="/partenaire/planning?periode=week">Voir mon planning de la semaine</ButtonLink></div>:null}
+    {daily ? <>
+      <div className="mb-3 flex justify-between gap-2"><Button variant="secondary" onClick={()=>{setSelectedDay(day=>shiftPartnerDay(day,-7));refresh();}} aria-label="Semaine précédente">‹</Button><Button variant="secondary" onClick={()=>{setSelectedDay(partnerDayRange(new Date()).day);refresh();}}>Aujourd’hui</Button><Button variant="secondary" onClick={()=>{setSelectedDay(day=>shiftPartnerDay(day,7));refresh();}} aria-label="Semaine suivante">›</Button></div>
+      <div className="field-day-strip" role="group" aria-label="Jours de la semaine">{partnerCalendarRange(selectedDay,"week").days.map(day=><button key={day} type="button" aria-pressed={day===selectedDay} onClick={()=>{setSelectedDay(day);refresh();}}><span>{new Intl.DateTimeFormat("fr-FR",{weekday:"short",timeZone:"Europe/Paris"}).format(new Date(day+"T12:00Z"))}</span><strong>{Number(day.slice(-2))}</strong></button>)}</div>
+    </> : null}
+    {daily?<div className="mb-4"><ButtonLink variant="secondary" href={fieldAccount ? "/terrain/planning?periode=week" : "/partenaire/planning?periode=week"}>Voir mon planning de la semaine</ButtonLink></div>:null}
     {!personalSchedule&&!daily?<section className="mb-4 grid gap-3" aria-label="Période de mon planning">
       <div className="flex flex-wrap gap-2"><Button type="button" variant={view==="today"?"primary":"secondary"} disabled={editingAbsence||savingAbsence||Boolean(removingAbsence)} aria-pressed={view==="today"} onClick={()=>refresh("today")}>Jour</Button><Button type="button" variant={view==="week"?"primary":"secondary"} disabled={editingAbsence||savingAbsence||Boolean(removingAbsence)} aria-pressed={view==="week"} onClick={()=>refresh("week")}>Semaine</Button></div>
       <div className="flex flex-wrap items-end gap-2">
@@ -128,7 +134,7 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
       </div>
       {workspace?.scope==="personal"?<PartnerPersonalAbsences day={selectedDay} onEditing={setEditingAbsence} onSaved={day=>{setSelectedDay(day);setNotice("Indisponibilité enregistrée et visible par le responsable.");refresh();}}/>:null}
     </section>:null}
-    {personalSchedule?<ServiceCategories />:<p className="mb-4 text-sm text-sanispa-steel">Toutes vos interventions SAV et installations sont réunies dans ce planning.</p>}
+    <p className="mb-4 text-sm text-sanispa-steel">SAV et installations réunis · Vos interventions affectées</p>
     {personalSchedule ? <div className="mb-4 flex flex-wrap gap-2" aria-label="Période des interventions">
       <Button type="button" variant={view === "upcoming" ? "primary" : "secondary"} aria-pressed={view === "upcoming"} onClick={() => refresh("upcoming")}>À venir</Button>
       <Button type="button" variant={view === "history" ? "primary" : "secondary"} aria-pressed={view === "history"} onClick={() => refresh("history")}>Historique</Button>

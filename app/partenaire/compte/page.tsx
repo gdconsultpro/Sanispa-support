@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink } from "@/components/Button";
+import { PartnerPushControl } from "@/components/PartnerPushControl";
 import { PartnerTeamAssignment } from "@/components/PartnerTeamAssignment";
 import { PartnerNavigation } from "@/components/PartnerNavigation";
 import { partnerAuthError } from "@/lib/partner-browser";
@@ -98,7 +99,7 @@ export default function PartnerAccountPage() {
   const address = company ? [company.address, [company.postal_code, company.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
   return <AppShell compact>
     <PartnerNavigation current="Mon compte" />
-    <h1 className="text-3xl font-bold">Mon compte partenaire</h1>
+    <h1 className="text-3xl font-bold">{account && !account.canEdit ? "Mon compte technicien" : "Mon compte partenaire"}</h1>
     {!account && !error ? <p role="status" className="mt-4">Chargement de votre compte…</p> : null}
     {error ? <div className="my-4 rounded-xl bg-red-50 p-4">
       <p role="alert" className="text-red-800">{error}</p>
@@ -108,7 +109,7 @@ export default function PartnerAccountPage() {
       </div> : null}
     </div> : null}
     {company && account ? <div className="mt-5 grid gap-4 md:grid-cols-2">
-      <section className={panel} aria-labelledby="partner-company">
+      {account.canEdit ? <section className={panel} aria-labelledby="partner-company">
         <h2 id="partner-company" className="break-words text-xl font-bold">{company.company_name}</h2>
         <p className={`mt-2 inline-block rounded-md px-2 py-1 text-sm font-bold ${company.verification_status === "pending" ? "bg-amber-100 text-amber-900" : "bg-emerald-50 text-emerald-900"}`}>
           {verification[company.verification_status]}
@@ -146,13 +147,14 @@ export default function PartnerAccountPage() {
         {notice ? <p role="status" className="mt-3 text-sm font-semibold">{notice}</p> : null}
         </>}
       </section>
+      : <section className={panel}><h2 className="text-xl font-bold">Mon entreprise</h2><p className="mt-3 font-bold">{company.company_name}</p><p className="mt-1 text-sm">Votre responsable gère vos affectations et votre accès au planning.</p>{company.phone ? <a className="mt-3 inline-flex min-h-11 items-center font-bold underline" href={"tel:"+company.phone.replace(/[^+\d]/g,"")}>Contacter mon entreprise</a> : null}</section>}
       <section className={panel} aria-labelledby="partner-login-settings">
         <h2 id="partner-login-settings" className="text-xl font-bold">Connexion et accès</h2>
         <p className="mt-3 text-sm font-bold">E-mail de connexion</p>
         <p className="break-all">{account.loginEmail}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <ButtonLink variant="secondary" href={partnerPasswordPath(partnerAccountPath)}>Modifier mon mot de passe</ButtonLink>
-          <ButtonLink variant="secondary" href="/partenaire/abonnement">Mon accès et la charte</ButtonLink>
+          {account.canEdit ? <ButtonLink variant="secondary" href="/partenaire/abonnement">Mon accès et la charte</ButtonLink> : null}
           <Button type="button" variant="ghost" disabled={signingOut} onClick={() => void signOut()}>
             {signingOut ? "Déconnexion…" : "Se déconnecter"}
           </Button>
@@ -166,6 +168,7 @@ export default function PartnerAccountPage() {
         </div>
       </section>
     </div> : null}
+    {account && !account.canEdit ? <div className="mt-4"><PartnerPushControl /></div> : null}
     {account?.canEdit&&company?.verification_status!=="pending"?<PartnerTeamAssignment refresh={revision} manage/>:null}
     {account?.canEdit&&company?.verification_status==="pending"?<p className="mt-4 text-sm">Vous pourrez gérer vos intervenants et leurs accès facultatifs ici après validation de votre entreprise.</p>:null}
   </AppShell>;

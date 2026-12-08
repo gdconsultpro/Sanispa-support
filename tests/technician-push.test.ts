@@ -11,8 +11,8 @@ test('push URLs and encryption keys reject arbitrary destinations; lock-screen m
  assert.equal(pushSubscriptionSchema.safeParse({endpoint,keys:{p256dh:'A'.repeat(87),auth:'B'.repeat(22)}}).success,true);
  assert.equal(pushSubscriptionSchema.safeParse({endpoint,keys:{p256dh:'short',auth:'short'}}).success,false);
  const payload=pushPayload({source:'sanispa',kind:'assigned',appointmentId:visit});
- assert.equal(payload.url,'/partenaire/interventions/'+visit);assert.equal(payload.body,'Une intervention vous a été affectée.');
- assert.equal(pushPayload({source:'private',kind:'cancelled',appointmentId:visit}).url,'/partenaire/ma-journee');
+ assert.equal(payload.url,'/terrain/interventions/'+visit);assert.equal(payload.body,'Une intervention vous a été affectée.');
+ assert.equal(pushPayload({source:'private',kind:'cancelled',appointmentId:visit}).url,'/terrain');
 });
 
 test('planning changes queue atomic technician-only alerts; stale, reassigned, revoked and inactive access cannot receive dossiers',async()=>{
@@ -79,6 +79,6 @@ test('service worker shows an alert when the application is closed and opens onl
  handlers.notificationclick({notification:{close:()=>{},data:{url:'/partenaire/interventions/'+visit}},waitUntil:(value:Promise<unknown>)=>{pending=value;}});
  await pending;assert.equal(opened[0],'https://app.example.invalid/partenaire/interventions/'+visit);
  handlers.notificationclick({notification:{close:()=>{},data:{url:'https://attacker.invalid/'}},waitUntil:(value:Promise<unknown>)=>{pending=value;}});
- await pending;assert.equal(opened[1],'https://app.example.invalid/partenaire/ma-journee');
+ await pending;assert.equal(opened[1],'https://app.example.invalid/terrain');
  assert.deepEqual(messages,[]);
 });

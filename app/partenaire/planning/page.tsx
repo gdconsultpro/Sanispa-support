@@ -4,8 +4,9 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { PlanningServiceCategories } from "@/components/PlanningServiceCategories";
 import { ServiceCategories, useServiceCategory } from "@/components/ServiceCategories";
-import { serviceCategory, serviceCategories } from "@/lib/service-category";
+import { serviceCategory, serviceCategories, matchesPlanningService, type PlanningServiceCategory } from "@/lib/service-category";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
 import { PartnerClientFile } from "@/components/PartnerClientFile";
@@ -67,6 +68,7 @@ export default function PartnerPlanningPage() {
 function PartnerTeamPlanningPage() {
   const router = useRouter();
   const category = useServiceCategory();
+  const [planningCategory, setPlanningCategory] = useState<PlanningServiceCategory>("all");
   const [view, setView] = useState<"agenda" | "map" | "clients" | "stock">("agenda");
   const [period, setPeriod] = useState<PlannerPeriod>("day");
   const [workStatus, setWorkStatus] = useState<WorkFilterStatus>("all");
@@ -538,7 +540,7 @@ function PartnerTeamPlanningPage() {
 
   const workItems = useMemo(() => agenda ? workspaceWorkItems(agenda, Date.now()) : null, [agenda]);
   const workById = new Map(workItems?.map(item => [item.id, item]));
-  const visibleItems = workItems?.filter(item => serviceCategory(item.problemType) === category && matchesWorkFilters(item, workStatus, technician)) ?? [];
+  const visibleItems = workItems?.filter(item => (view === "agenda" ? matchesPlanningService(item.problemType, planningCategory) : serviceCategory(item.problemType) === category) && matchesWorkFilters(item, workStatus, technician)) ?? [];
   const visibleIds = new Set(visibleItems.map(item => item.id));
   const agendaEntries = agenda ? [
     ...agenda.visits.map(visit => ({ ...visit, source: "private" as const })),
@@ -605,7 +607,7 @@ function PartnerTeamPlanningPage() {
   return <AppShell compact>
     <PartnerNavigation current={workspaceLabels[view]}
       selection={day ? selection : undefined} onWorkspaceView={changeView} />
-    {(view === "agenda" || view === "map") && !editor ? <><ServiceCategories /><p className="mb-3 text-sm text-sanispa-steel">Les disponibilités tiennent compte de toutes les interventions, SAV et installation.</p></> : null}
+    {(view === "agenda" || view === "map") && !editor ? <>{view === "agenda" ? <PlanningServiceCategories category={planningCategory} onChange={setPlanningCategory} /> : <ServiceCategories />}<p className="mb-3 text-sm text-sanispa-steel">Les disponibilités tiennent compte de toutes les interventions, SAV et installation.</p></> : null}
     <h1 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl">{editingFromContact ? "Nouvelle intervention" : { agenda: "Mon planning", map: "Carte", clients: "Mes clients", stock: "Mon stock" }[view]}</h1>
 
     {view === "clients" && clientId ? <button type="button" disabled={saving} className={actionClass + " mb-3"} onClick={() => showClient(null)}>← Retour à mes clients</button> : null}

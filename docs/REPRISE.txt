@@ -309,3 +309,60 @@ de production lancé ; vérifier son état READY et le domaine support.sani-spa.
 avant d’annoncer la mise en ligne. La recette reste en pause, sans changement des
 contrôles de publication. Les 269 tests et essais navigateur fictifs restent la
 validation fonctionnelle du lot ; aucun client réel modifié pendant ces essais.
+
+
+Correction du filtre du planning — 8 décembre 2026 :
+- Le planning du responsable ouvre désormais Toutes les interventions : SAV et
+  installations sont réunis, même si Installation avait été sélectionné dans une
+  autre rubrique. Un sélecteur local permet Toutes / SAV / Installation.
+- Le filtre local concerne la grille, la liste et la file à planifier du planning ;
+  les filtres de technicien et d’état restent appliqués. La carte et les autres
+  rubriques conservent leur sélection de catégorie. Le planning personnel des
+  techniciens réunissait déjà les deux catégories et reste inchangé.
+- Correction d’affichage uniquement : aucun rendez-vous, dossier, compte, e-mail
+  ou réglage de disponibilité modifié. Les contraintes entre catégories restent.
+- La PR 33 précédente est confirmée READY sur support.sani-spa.fr, révision
+  0596312dc2200a87680f2cf82c3f1c8ae70acbfd ; recette maintenue en pause.
+
+Espaces gestion et terrain séparés — 8 décembre 2026 :
+- Entrée responsable /partenaire (planning de l’entreprise) et application
+  technicien /terrain. Le rôle vérifié en base détermine l’interface ; les anciens
+  liens techniques sont redirigés vers le terrain. Un technicien ne voit pas les
+  clients, demandes, stocks globaux, équipe et suivi global du responsable.
+- Navigation latérale de gestion ; application terrain avec Aujourd’hui,
+  Mon planning, Mes interventions et Mon compte, grandes fiches et semaine
+  sélectionnable. Installation mobile identifiée SANISPA Terrain. Les alertes
+  ouvrent le terrain ; les anciennes alertes restent acceptées par le worker.
+- Fiche terrain organisée en Description / Rapport / Pièces ; les panneaux
+  restent montés pour conserver les brouillons, photos et signature. Le bouton
+  Démarrer reste accessible sur téléphone et ouvre le rapport après démarrage.
+- Démarrage autorisé avant ou après le créneau, uniquement avec un rendez-vous
+  et l’affectation en cours. L’heure réelle est indépendante du créneau conservé.
+  La clôture d’un rapport démarré en avance fonctionne également. Répéter le
+  démarrage retrouve sa session ; les droits des collègues restent refusés.
+- Migration 20261208141036_partner_field_flexible_start.sql testée localement et
+  appliquée en production avant publication : contrainte de clôture et trois
+  fonctions existantes, invoker et service_role uniquement. Aucun rendez-vous
+  modifié ni notification envoyée par la migration.
+- Les modèles SAV et installation ont été relus dans Synchroteam, sans écriture.
+  Le rapport est choisi par la catégorie enregistrée et non par un titre libre.
+  Devis et facturation exclus ; les champs, pièces, photos et signature existants
+  restent distincts selon le modèle. Aucun e-mail client ajouté à l’import.
+- Le secondaire Synchroteam évoqué par l’utilisateur est un observateur en copie,
+  sans démarrage ni rapport. Ce lot ne crée pas un nouveau rôle auxiliaire dans
+  Sanispa : les comptes techniciens actifs travaillent sur leur ligne affectée.
+- Validation : 273 tests réussis, typecheck, lint (deux avertissements img déjà
+  présents), compilation Next réussie. Parcours navigateur fictif vérifié sur
+  téléphone : démarrage anticipé SAV/installation, bon modèle de rapport,
+  conservation du brouillon entre onglets, pièces accessibles, menu terrain et
+  refus de l’écran clients du responsable. Gestion : filtres vérifiés dans la
+  grille à 11 / 6 SAV / 5 installations malgré l’ancienne catégorie Installation.
+- Publication de ce lot par la branche codex/planning-toutes-categories-20261208.
+  Vérifier la révision déployée et son état READY avant d’annoncer la mise en ligne.
+  Conserver la recette inactive et les contrôles de publication ; l’autorisation
+  de publication malgré la recette en pause a déjà été donnée dans ce chat.
+  Ne rien modifier dans Synchroteam. Les exports et preuves privés restent hors Git.
+
+Contrôle de production après migration : démarrage flexible confirmé, contrôle
+d’affectation conservé, clôture fondée sur le départ réel. Exécution réservée au
+service serveur ; aucun nouvel avertissement de sécurité Supabase.
