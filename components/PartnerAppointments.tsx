@@ -2,6 +2,7 @@
 
 import { usePartnerLiveRefresh } from "./usePartnerLiveRefresh";
 import { PartnerPersonalAbsences } from "./PartnerPersonalAbsences";
+import { usePathname } from "next/navigation";
 import { useProfessionalAccount } from "./ProfessionalAccountLink";
 import { toFieldPath } from "@/lib/partner-interface";
 import { MapPin, Phone } from "lucide-react";
@@ -35,7 +36,8 @@ export function PartnerAppointments(props: { personalSchedule?: boolean; daily?:
 
 function CategorizedAppointments({ personalSchedule = false, daily = false }: { personalSchedule?: boolean; daily?: boolean }) {
   const access = useProfessionalAccount();
-  const fieldAccount = access.status === "partner" && access.role === "technician";
+  const terrain = usePathname().startsWith("/terrain");
+  const fieldAccount = terrain || access.status === "partner" && access.role === "technician";
   const [view, setView] = useState<ScheduleView>(personalSchedule ? "upcoming" : daily ? "today" : "week");
   const [selectedDay,setSelectedDay]=useState(()=>partnerDayRange(new Date()).day);
   const [editingAbsence,setEditingAbsence]=useState(false);
@@ -134,7 +136,7 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
       </div>
       {workspace?.scope==="personal"?<PartnerPersonalAbsences day={selectedDay} onEditing={setEditingAbsence} onSaved={day=>{setSelectedDay(day);setNotice("Indisponibilité enregistrée et visible par le responsable.");refresh();}}/>:null}
     </section>:null}
-    <p className="mb-4 text-sm text-sanispa-steel">SAV et installations réunis · Vos interventions affectées</p>
+    <p className="mb-4 text-sm text-sanispa-steel">SAV et installations réunis · {workspace?.scope === "team" ? "Interventions de votre entreprise" : "Vos interventions affectées"}</p>
     {personalSchedule ? <div className="mb-4 flex flex-wrap gap-2" aria-label="Période des interventions">
       <Button type="button" variant={view === "upcoming" ? "primary" : "secondary"} aria-pressed={view === "upcoming"} onClick={() => refresh("upcoming")}>À venir</Button>
       <Button type="button" variant={view === "history" ? "primary" : "secondary"} aria-pressed={view === "history"} onClick={() => refresh("history")}>Historique</Button>
@@ -156,7 +158,7 @@ function CategorizedAppointments({ personalSchedule = false, daily = false }: { 
     {workspace && workspace.scope !== "unlinked" ? <>
       {workspace.scope === "team" ? <div className="mb-3 flex flex-wrap items-center gap-3">
         <strong>Rendez-vous de l’équipe</strong>
-        <ButtonLink variant="secondary" href="/partenaire/planning">Ouvrir le planning</ButtonLink>
+        <ButtonLink variant="secondary" href={fieldAccount ? "/terrain/planning" : "/partenaire/planning"}>Ouvrir le planning</ButtonLink>
       </div> : null}
       {!personalSchedule && workspace.days ? <div className="grid gap-4">
         {workspace.days.map(day=>{

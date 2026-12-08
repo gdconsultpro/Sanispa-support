@@ -5,7 +5,7 @@ import { PartnerCaseFollowup } from "./PartnerCaseFollowup";
 import { PartnerFieldStock } from "@/components/PartnerFieldStock";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Camera, ClipboardCheck, Download, Mail, MapPin, Phone, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/Button";
@@ -236,6 +236,8 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
     followHash(); window.addEventListener("hashchange", followHash);
     return () => window.removeEventListener("hashchange", followHash);
   }, []);
+  const terrain = usePathname().startsWith("/terrain");
+  const canManage = data?.canManage && !terrain;
   const draftOpen = Boolean(session && !session.submitted_at);
   const active = data && !["review", "validated", "closed", "followup"].includes(data.workStatus);
   const phone = data?.customer.phone?.replace(/[^+\d]/g, "");
@@ -289,7 +291,7 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
         <Link className={link} href={(data.previousReport.source === "private"
           ? partnerPrivateVisitPath(data.previousReport.visitId)
           : "/partenaire/interventions/" + data.previousReport.visitId) + "#rapport"}>Voir l’intervention précédente</Link>
-        {data.canManage && !data.appointment ? <div className="mt-2"><ButtonLink href={partnerEditVisitPath(id)}>Planifier le rendez-vous</ButtonLink></div> : null}
+        {canManage && !data.appointment ? <div className="mt-2"><ButtonLink href={partnerEditVisitPath(id)}>Planifier le rendez-vous</ButtonLink></div> : null}
       </section> : null}
 
       <section className={card} aria-labelledby="field-spa">
@@ -307,7 +309,7 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
           </label>
           <Button type="submit" variant="secondary" disabled={busy || spaId === (data.spaId ?? "")}>Enregistrer le spa</Button>
         </form> : null}
-        {data.canManage && data.customer.clientId ? <Link href={partnerClientPath(data.customer.clientId)} className={link}>Fiche client et équipements</Link> : null}
+        {canManage && data.customer.clientId ? <Link href={partnerClientPath(data.customer.clientId)} className={link}>Fiche client et équipements</Link> : null}
       </section>
 
       {data.unplannedAppointments?.length ? <section className={card}>
@@ -458,7 +460,7 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
                 </Button>
               </>}
             </> : <p className="text-sm">Renseignez une adresse e-mail valide pour envoyer le PDF.
-              {data.canManage && source === "private" && data.customer.clientId ? <> <Link href={partnerClientPath(data.customer.clientId)}
+              {canManage && source === "private" && data.customer.clientId ? <> <Link href={partnerClientPath(data.customer.clientId)}
                 className="font-bold underline">Ouvrir la fiche client</Link></> : null}
             </p>}
             {mailError?.id === report.id ? <p role="alert" className="mt-2 text-sm text-red-800">{mailError.message}</p> : null}
@@ -476,7 +478,7 @@ export function PartnerFieldVisit({ id, source }: { id: string; source: FieldSou
         </div> : null}
       </section>
 
-      {data.canManage ? (source === "sanispa" ? <Link className={link} href={`/partenaire/interventions/${id}/gestion#rendez-vous`}>Gestion du dossier SANISPA</Link> : <details className={card}>
+      {canManage ? (source === "sanispa" ? <Link className={link} href={`/partenaire/interventions/${id}/gestion#rendez-vous`}>Gestion du dossier SANISPA</Link> : <details className={card}>
         <summary className="cursor-pointer font-bold">Gestion de l’intervention</summary>
         <div className="mt-2 flex flex-wrap items-start gap-3">
           {active && !session ? <ButtonLink variant="secondary" href={partnerEditVisitPath(id)}>{data.appointment ? "Modifier le rendez-vous" : "Planifier le rendez-vous"}</ButtonLink> : null}
