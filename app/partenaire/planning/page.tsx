@@ -10,6 +10,8 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
 import { PartnerClientFile } from "@/components/PartnerClientFile";
 import { PartnerSpaOptions } from "@/components/PartnerClientSpas";
+import { PartnerAppointments } from "@/components/PartnerAppointments";
+import { useProfessionalAccount } from "@/components/ProfessionalAccountLink";
 import { PartnerNavigation } from "@/components/PartnerNavigation";
 import { PartnerPlanningResources } from "@/components/PartnerPlanningResources";
 import { PartnerScheduleGrid, PlannerTechnicianSelect } from "@/components/PartnerScheduleGrid";
@@ -58,6 +60,11 @@ const stockLabels = { piece: "Pièce détachée", spa: "Spa" } as const;
 const workspaceLabels = { agenda: "Planning", map: "Carte", clients: "Clients", stock: "Stock" } as const;
 
 export default function PartnerPlanningPage() {
+  const access=useProfessionalAccount();
+  if(access.status==="checking")return <AppShell compact><p role="status">Chargement du planning…</p></AppShell>;
+  return access.status==="partner" && access.role==="technician"?<PartnerAppointments/>:<PartnerTeamPlanningPage/>;
+}
+function PartnerTeamPlanningPage() {
   const router = useRouter();
   const category = useServiceCategory();
   const [view, setView] = useState<"agenda" | "map" | "clients" | "stock">("agenda");

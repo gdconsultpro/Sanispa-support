@@ -4,7 +4,7 @@ import Link from "next/link";
 import { paymentsPaused } from "@/lib/commercial-mode";
 import { DeclarationEntry } from "./DeclarationEntry";
 import { ClientAccountLink } from "./ClientAccountLink";
-import { ProfessionalAccountLink } from "./ProfessionalAccountLink";
+import { ProfessionalAccountLink, useProfessionalAccount } from "./ProfessionalAccountLink";
 import { usePathname } from "next/navigation";
 import { accountSpaces, requestedAccountSpace } from "@/lib/account-space";
 import { ClientNavigation } from "./ClientNavigation";
@@ -28,6 +28,7 @@ export function AppShell({
 }) {
   const path = usePathname();
   const identity = useAccountIdentity();
+  const professional = useProfessionalAccount();
   const space = requestedAccountSpace(path) ?? identity?.space;
   const current = space ? accountSpaces[space] : null;
   const immersive = space === "customer" || (!space && path === "/");
@@ -50,7 +51,7 @@ export function AppShell({
           </Link>
           <nav aria-label={current?.label ?? "Choisir mon espace"} className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm font-bold sm:justify-end">
             {space === "admin" ? <Link href="/admin" className="focus-ring rounded-full border bg-white px-4 py-3">Administration</Link>
-              : space === "partner" ? <><ProfessionalAccountLink clientSpace={false} />{identity?.space === "partner" ? <><Link href="/partenaire/planning" className="focus-ring rounded-full border bg-white px-4 py-3">Mon planning</Link><Link href="/partenaire/interventions" className="focus-ring rounded-full border bg-white px-4 py-3">Mes interventions</Link></> : null}</>
+              : space === "partner" ? <><ProfessionalAccountLink clientSpace={false} />{identity?.space === "partner" ? <><Link href={professional.status==="partner" && professional.role==="owner"?"/partenaire/planning":"/partenaire/ma-journee"} className="focus-ring rounded-full border bg-white px-4 py-3">Mon planning</Link><Link href="/partenaire/interventions" className="focus-ring rounded-full border bg-white px-4 py-3">Mes interventions</Link></> : null}</>
               : <>{clientHome || declarationFlow || (immersive && (identity?.space === "customer" || path === "/")) ? null : <DeclarationEntry />}{identity?.space === "customer" && !declarationFlow ? null : <ClientAccountLink clientSpace={clientSpace} />}{!space && !declarationFlow && !immersive ? <ProfessionalAccountLink clientSpace={false} /> : null}</>}
             {immersive ? <ImmersiveMotionControl {...motion} /> : null}
             {identity && !immersive ? <AccountSignOut destination={accountSpaces[identity.space].login} /> : null}

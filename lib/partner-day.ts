@@ -1,4 +1,5 @@
 import { parisDateTime, planningLocalParts } from "./partner-availability";
+import type { TechnicianAbsence } from "./partner-availability";
 import type { FieldSource } from "./partner-field";
 import type { PartnerWorkStatus } from "./partner-workspace";
 
@@ -23,6 +24,8 @@ export type PartnerDay = {
   scope: "team" | "personal" | "unlinked";
   appointments: PartnerDayAppointment[];
   more?: boolean;
+  days?: string[];
+  absences?: TechnicianAbsence[];
 };
 export type PartnerTeamLinks = {
   invitations?: {id:string;name:string;email:string;technician_id:string;expires_at:string;sent_at:string|null}[];
@@ -35,4 +38,17 @@ export function partnerDayRange(now: Date) {
   const tomorrow = new Date(day + "T00:00:00Z");
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   return { day, from: parisDateTime(day + "T00:00"), to: parisDateTime(tomorrow.toISOString().slice(0, 10) + "T00:00") };
+}
+
+/** Calendar arithmetic uses date-only UTC values; boundaries are Paris instants. */
+export function shiftPartnerDay(day: string, offset: number) {
+  const date = new Date(day + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+export function partnerCalendarRange(selected: string, view: "today" | "week") {
+  const date = new Date(selected + "T00:00:00Z");
+  const day = view === "week" ? shiftPartnerDay(selected, -(date.getUTCDay() + 6) % 7) : selected;
+  const days = Array.from({ length: view === "week" ? 7 : 1 }, (_, index) => shiftPartnerDay(day, index));
+  return { day, days, from: parisDateTime(day + "T00:00"), to: parisDateTime(shiftPartnerDay(day, days.length) + "T00:00") };
 }

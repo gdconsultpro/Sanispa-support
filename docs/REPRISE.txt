@@ -181,3 +181,37 @@ Publication équipes et notifications : PR 28 fusionnée. Durcissement du décle
   été envoyé via pg_net avant ce durcissement.
 - Tests ciblés du déclencheur : appel valide accepté ; absence de signature,
   signature altérée et horodatage expiré refusés sans traitement des files.
+
+Planning technicien — complément du 8 décembre 2026 :
+- Entrée Mon planning : semaine complète du lundi au dimanche par défaut, boutons
+  Jour / Semaine, précédent/suivant, choix d’une date et retour à la semaine courante.
+  Les sept jours sont visibles, même sans rendez-vous ; SAV et installations sont
+  réunis. Les changements d’heure et bornes sont calculés dans Europe/Paris.
+- Les rendez-vous des collègues et des autres entreprises restent exclus côté
+  serveur. Mes interventions conserve ses vues À venir / Historique.
+- Lien Mon planning de l’en-tête et ancien chemin /partenaire/planning adaptés au
+  rôle technicien ; le planning de gestion reste réservé au responsable.
+- Un technicien rattaché peut ajouter une indisponibilité sur sa propre ligne,
+  avec heures de début/fin ou journée entière et libellé facultatif. Le responsable
+  la retrouve via les ressources existantes du planning. Elle bloque les nouvelles
+  affectations SAV et installation, avec verrou transactionnel commun aux réservations.
+- Une indisponibilité chevauchant un rendez-vous existant est refusée : le technicien
+  doit contacter le responsable ou décliner l’intervention avant de bloquer la période.
+  Aucun rendez-vous n’est annulé automatiquement. Retrait d’indisponibilité avec
+  confirmation ; aucune possibilité de choisir une autre ligne dans la requête.
+- Actualisation chaque minute et au retour au premier plan conservée ; pause pendant
+  la saisie ou la confirmation de retrait d’une indisponibilité.
+- Tests ciblés : bornes de semaine et changements d’heure, filtrage des trois sources
+  par entreprise/ligne, validation des dates, refus de falsification de ligne/origine,
+  permissions SQL, idempotence, conservation des rendez-vous et blocage SAV/installation.
+- La vérification SQL et API utilise uniquement des identités fictives : 9 tests
+  ciblés réussis. Aucun compte réel ni rendez-vous réel modifié pour ces essais.
+- Rappel de publication précédente : PR 29 en production READY ; déclencheur signé
+  activé dans Vault après déploiement, appel de contrôle hébergé HTTP 200 sans envoi.
+- Navigateur local connecté avec une base fictive : semaine du lundi au dimanche,
+  navigation suivante/retour, jour seul, SAV et installation réunis, rendez-vous du
+  collègue exclu ; ajout d’une journée bloquée et d’un libellé, affichage correct,
+  refus d’un chevauchement existant. L’ancien lien planning ouvre aussi la vue
+  personnelle. Le responsable retrouve la même absence dans les disponibilités.
+- Compilation Next et TypeScript réussis ; ESLint sans erreur, deux avertissements
+  img préexistants. Aucun rendez-vous ni compte réel modifié pendant la vérification.
