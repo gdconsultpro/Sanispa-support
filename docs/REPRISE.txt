@@ -215,3 +215,18 @@ Planning technicien — complément du 8 décembre 2026 :
   personnelle. Le responsable retrouve la même absence dans les disponibilités.
 - Compilation Next et TypeScript réussis ; ESLint sans erreur, deux avertissements
   img préexistants. Aucun rendez-vous ni compte réel modifié pendant la vérification.
+
+Correction après retour utilisateur du 8 décembre 2026 :
+- Ma journée retrouve le jour courant exclusivement, pour le responsable comme pour
+  les techniciens. Son API ne reçoit pas de date figée : l’actualisation suit le
+  jour réel de Paris, y compris si l’application reste ouverte après minuit.
+- Mon planning conserve la semaine par défaut, le choix Jour / Semaine, les flèches
+  et l’ajout d’indisponibilités. Les deux accès sont distincts dans la navigation
+  technicien ; Ma journée propose un lien explicite vers la semaine.
+- Le lien Mon planning de l’en-tête ouvre /partenaire/planning ; cette page affiche
+  déjà le planning personnel pour un technicien et celui d’équipe pour le responsable.
+- Validation : tests ciblés réussis, TypeScript et compilation Next réussis,
+  ESLint sans erreur (deux avertissements img préexistants). Navigateur local avec
+  données fictives : jour courant seul pour le responsable et pour le technicien,
+  passage à la semaine et retour à Ma journée sans conserver la vue semaine.
+  Aucun compte ni rendez-vous réel modifié.
